@@ -1,7 +1,7 @@
 # Theory of Computation — Exam-Ready Study Notes + Rust & Python (Sipser Editions 1–3)
 
 > **Live Interactive Study Portal (GitHub Pages):**  
-> **https://hevangel.github.io/introduction_to_the_theory_of_computation/**
+> **https://reverse-distill-computer-textbooks.github.io/introduction_to_the_theory_of_computation/**
 
 **An original, open educational companion and standalone final-exam study guide** to Michael Sipser's *Introduction to the Theory of Computation* (1st, 2nd, and 3rd editions). Designed for undergraduate computer science students taking a Theory of Computation course, each chapter provides formal definitions, plain-English intuition, step-by-step proof blueprints, worked examples, common exam pitfalls, and practice exam questions — paired with runnable, tested implementations in **both Rust and Python**.
 
@@ -60,7 +60,7 @@ assert!(min_dfa.accepts("11010"));
 
 ## How to Study for Your Final Exam Using This Repo
 
-1. **Read the chapter notes** on the [GitHub Pages site](https://hevangel.github.io/introduction_to_the_theory_of_computation/) or directly in `docs/`.
+1. **Read the chapter notes** on the [GitHub Pages site](https://reverse-distill-computer-textbooks.github.io/introduction_to_the_theory_of_computation/) or directly in `docs/`.
 2. **Memorize the Proof Blueprints** (Pumping Lemma adversary game, Subset Construction, CNF conversion, $A_{\text{TM}}$ diagonalization, standard reductions, Rice's Theorem, Cook–Levin tableau, Savitch's `CAN-YIELD`, Immerman–Szelepcsényi inductive counting).
 3. **Run and trace the Rust/Python implementations** to build concrete intuition for each construction.
 4. **Attempt the Practice Exam Questions** at the end of every chapter before reading the solution outlines.
