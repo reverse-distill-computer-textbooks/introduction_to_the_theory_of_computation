@@ -20,6 +20,13 @@ Background you need: Turing machines and encodings $\langle M \rangle$ (Ch. 3), 
 
 ## 6.1 The Recursion Theorem (Self-Reference)
 
+### Why this exists and when to use it
+
+- **Problem:** It justifies a program using its own source, which looks circular.
+- **Trade-off:** The proof is short and unintuitive; the trick is storing text once and using it as both code and data.
+- **When:** Use it for slick impossibility proofs and fixed points. Do not build a defense on the assumption that a program cannot know its own code.
+
+
 ### Why self-reference is surprising
 Suppose you try to write a machine that prints its own description. The natural first attempt is "print the string $X$", where $X$ is the machine's own description. But then the machine *contains* $X$ as a literal plus the instructions around it, so its description is longer than $X$ — a contradiction. A machine cannot simply carry a verbatim copy of itself. Living cells do copy themselves, and the Recursion Theorem explains how a machine can too: store a description of *part* of yourself, and compute the rest.
 
@@ -95,6 +102,13 @@ To show a property $P$ of machines cannot be decided (or recognized):
 ---
 
 ## 6.2 Decidability of Logical Theories
+
+### Why this exists and when to use it
+
+- **Problem:** Can mathematics itself be decided by machine? The answer depends on the operations allowed.
+- **Trade-off:** Deciding addition is possible but can be astronomically expensive; adding multiplication makes it impossible.
+- **When:** Stay within linear arithmetic when you need a solver that always answers. Incompleteness is about mechanical proof systems, not about truth being relative.
+
 
 ### Models, Sentences, and Theories
 - A **model** $\mathcal{M} = (U, R_1, \dots, R_k)$ consists of a universe $U$ and relations/functions.
@@ -229,6 +243,13 @@ $\psi$ is the computability version of "this sentence is unprovable": it is abou
 
 ## 6.3 Turing Reducibility ($\le_T$) and Oracles
 
+### Why this exists and when to use it
+
+- **Problem:** Undecidable problems are not all equally hard; oracles compare them.
+- **Trade-off:** Oracles are not implementable, and Turing reductions do not preserve recognizability.
+- **When:** Use $\le_T$ to ask what would be solvable given an answer box; use $\le_m$ when you care about recognizability.
+
+
 - An **oracle** for language $B$ is a black-box device that answers membership queries "$x \in B$?" in a single step. Write $M^B$ for an oracle TM with oracle $B$.
 - **$A$ is Turing reducible to $B$** ($A \le_T B$) if $A$ is **decidable relative to $B$** (some oracle decider $M^B$ decides $A$).
 
@@ -269,9 +290,16 @@ Oracle machine $T^{A_{\text{TM}}}$ = "On input $\langle M \rangle$:
 
 ## 6.4 A Definition of Information (Kolmogorov Complexity)
 
+### Why this exists and when to use it
+
+- **Problem:** Length does not measure information: a patterned string and a random one differ.
+- **Trade-off:** The measure depends on the language only up to a constant, and it cannot be computed.
+- **When:** Use it for counting arguments and to explain compression limits. A compressed size is an upper bound, never the true complexity.
+
+
 Intuition: $0^{1000}$ has a short description ("a thousand zeros"); a string of 1000 fair coin flips probably has none shorter than itself. Kolmogorov complexity makes "shortest description" precise using Turing machines as the description language.
 
-### Formal Definition (Sipser Def 6.22)
+### Formal Definition (Sipser Def 6.23)
 The **minimal description** $d(x)$ of a binary string $x$ is the shortest string $\langle M, w \rangle$ such that TM $M$ on input $w$ outputs $x$ and halts. The **descriptive (Kolmogorov) complexity** of $x$ is:
 $$K(x) = |d(x)|$$
 
@@ -295,17 +323,17 @@ print(split_double(code)) # ('101', '0011')
 Doubling costs a factor of 2 plus 2 bits; this is the source of the "2" in the $K(xy)$ bound below.
 
 ### Key Theorems (Exam Favorites!)
-1. **Invariance / Upper Bound (Theorem 6.23):** $\exists c$ such that $\forall x,\; K(x) \le |x| + c$ (hardcode $x$ in a "print input" machine).  
+1. **Invariance / Upper Bound (Theorem 6.24):** $\exists c$ such that $\forall x,\; K(x) \le |x| + c$ (hardcode $x$ in a "print input" machine).  
    *Proof.* Let $M_{\text{id}}$ = "on input $w$, halt with $w$ on the tape". Then $\langle M_{\text{id}} \rangle x$ describes $x$, with length $|x| + c$ where $c = |\langle M_{\text{id}} \rangle|$ (self-delimited). $K(x)$ is the minimum over all descriptions, so $K(x) \le |x| + c$. The same $c$ works for every $x$. $\square$
-2. **Repeated patterns compress (Theorem 6.24):** $K(xx) \le K(x) + c$.  
+2. **Repeated patterns compress (Theorem 6.25):** $K(xx) \le K(x) + c$.  
    *Proof.* Let $N$ = "On input $\langle M, w \rangle$: run $M$ on $w$ to get a string $s$; output $ss$." Then $\langle N \rangle d(x)$ describes $xx$, so $K(xx) \le |\langle N \rangle| + K(x)$. $\square$
    - **Concatenation bound (companion statement):** $K(xy) \le 2K(x) + K(y) + c$.  
      *Proof.* $P$ = "On input $\text{double}(d(x))\,d(y)$ (the doubled code ends in $01$): split off $d(x)$ using the self-delimiting code and run it to get $x$; run the remaining description $d(y)$ to get $y$; output $xy$." The description $\langle P \rangle\,\text{double}(d(x))\,d(y)$ has length $|\langle P \rangle| + 2K(x) + 2 + K(y)$. The doubling is needed because $d(x)$ and $d(y)$ are glued together and the reader must find the boundary. $\square$
    - **Optimality of the definition (companion statement):** let a *description language* be any computable function $p : \Sigma^* \to \Sigma^*$, with $K_p(x)$ the length of the shortest $s$ with $p(s) = x$. Then for every $p$ there is $c_p$ with $K(x) \le K_p(x) + c_p$ for all $x$. *Proof:* let $M_p$ compute $p$; then $\langle M_p \rangle s$ describes $p(s)$, so the TM description costs only $|\langle M_p \rangle|$ extra. This is why the TM-based $K$ is the "right" measure up to an additive constant: no programming language, compressor or clever notation beats it by more than a constant.
-3. **Incompressible strings ALWAYS exist (Theorem 6.26):** A string $x$ is **$c$-compressible** if $K(x) \le |x| - c$, and **incompressible** if $K(x) \ge |x|$ (i.e. not compressible by even 1 bit).
+3. **Incompressible strings ALWAYS exist (Theorem 6.29):** A string $x$ is **$c$-compressible** if $K(x) \le |x| - c$, and **incompressible** if $K(x) \ge |x|$ (i.e. not compressible by even 1 bit).
    - *Pigeonhole proof:* There are $2^n$ binary strings of length $n$, but only $1 + 2 + 4 + \dots + 2^{n-1} = 2^n - 1$ descriptions of length $< n$. Each description describes at most one string, therefore at least one string of every length $n$ is **incompressible**!
    - *Precise count.* A $c$-compressible string of length $n$ needs a description of length $\le n - c$, and there are $1 + 2 + \dots + 2^{n-c} = 2^{n-c+1} - 1$ such strings. So **at least $2^n - 2^{n-c+1} + 1$ strings of length $n$ are not $c$-compressible**, a fraction above $1 - 2^{1-c}$. Equivalently, more than a $1 - 2^{-c}$ fraction satisfy $K(x) \ge n - c$ (there are only $2^{n-c} - 1$ descriptions of length $< n - c$).
-4. **$K(x)$ is UNCOMPUTABLE (Theorem 6.27):** If a TM could compute $K(x)$, we could write a short program that enumerates strings until it finds one with $K(x) > 1000000$ and prints it — giving a short description of a string with huge Kolmogorov complexity (Berry's Paradox)!
+4. **$K(x)$ is UNCOMPUTABLE:** If a TM could compute $K(x)$, we could write a short program that enumerates strings until it finds one with $K(x) > 1000000$ and prints it — giving a short description of a string with huge Kolmogorov complexity (Berry's Paradox)!
 - *Code:* `binary_strings_up_to`, `cantor_pair`/`cantor_unpair`, and `run_length_encode` (an explicit computable *upper bound* on compressibility — NOT $K(x)$!) in [ch06.rs](../src/ch06.rs) and [ch06.py](../python/ch06.py).
 
 #### Incompressible strings look random (companion statement with proof)
@@ -358,6 +386,14 @@ Example consequence: "the numbers of 0s and 1s differ by at most $n^{2/3}$" hold
 5. Using the Recursion Theorem but then assuming the input equals the machine's own description.
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Write a quine and label which part is data and which is code."
+2. "Compress digits of pi, random bytes and repeated text." Predict the ratios and explain the pi result.
+3. "State the first incompleteness theorem, then three common overstatements." Check them against §6.2.
 
 ## Practice Exam Questions (with Solution Outlines)
 

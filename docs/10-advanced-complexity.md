@@ -18,6 +18,13 @@
 
 ## 10.1 Approximation Algorithms
 
+### Why this exists and when to use it
+
+- **Problem:** The exact optimum is too expensive, and a guaranteed near answer is often enough.
+- **Trade-off:** A factor-2 guarantee may be far from what a heuristic achieves on typical data, and some problems cannot be approximated.
+- **When:** Use when you need a promise, not only good averages. Compare against a computable lower bound.
+
+
 When an optimization problem is NP-hard (like Minimum Vertex Cover), we seek a **polynomial-time $k$-approximation algorithm** guaranteed to output a valid solution within a factor $k$ of optimal ($OPT$).
 
 **Precise definitions.** An *optimization problem* asks, for each instance, for a feasible solution minimizing (or maximizing) a cost. An algorithm is **$k$-optimal** (a $k$-approximation, $k \ge 1$) if it runs in polynomial time and always returns a feasible solution with
@@ -63,6 +70,13 @@ $MAX\text{-}CUT$: given an undirected graph $G = (V, E)$, split $V$ into $S$ and
 ---
 
 ## 10.2 Probabilistic Algorithms (BPP, Primality, Read-Once Branching Programs)
+
+### Why this exists and when to use it
+
+- **Problem:** Random choices give simpler or faster algorithms, sometimes with no known deterministic equal.
+- **Trade-off:** A small error probability, and dependence on good randomness.
+- **When:** Repeat independent trials to shrink error. Never use a fixed or predictable seed against an adversary.
+
 
 ### The Class BPP (Bounded-Error Probabilistic Polynomial Time)
 A probabilistic TM flips unbiased coins at each step. Formally it is a nondeterministic TM in which every nondeterministic step has exactly two choices, each taken with probability $1/2$; a computation branch $b$ that makes $k$ coin flips has probability $\Pr[b] = 2^{-k}$, and $\Pr[M \text{ accepts } w]$ is the sum of $\Pr[b]$ over accepting branches. $M$ **decides $A$ with error probability $\varepsilon$** if it gives the wrong answer with probability at most $\varepsilon$ on every input. Language $A \in \text{BPP}$ if there is a poly-time probabilistic TM $M$ such that:
@@ -137,7 +151,7 @@ print(mr_chain(561, 2))   # (35, 4, [263, 166, 67, 1, 1])
 - A **branching program** is a DAG with one start node, two output nodes labelled 0 and 1, and query nodes each labelled by a variable $x_i$ with two out-edges labelled 0 and 1. On input $x$ you follow the edge matching the queried variable's value until you reach an output node.
 - A **Read-Once Branching Program** is a DAG where each internal node queries a variable $x_i$ at most **once** on any path.
 - **Problem $EQ_{\text{ROBP}}$:** Given two ROBPs $B_1, B_2$, do they compute the same Boolean function? (For general branching programs the equivalence problem is coNP-complete, so read-once really matters.)
-- **BPP Algorithm (Theorem 10.12):** Arithmetize each ROBP into a multilinear polynomial $p(x_1, \dots, x_m)$ over a large finite field $\mathbb{F}_q$ (with $q \ge 3m$), evaluate both polynomials at a **random point** $(r_1, \dots, r_m) \in \mathbb{F}_q^m$, and accept iff they agree. By the **Schwartz–Zippel Lemma**, two distinct degree-$m$ polynomials agree on at most $m/q \le 1/3$ of points.
+- **BPP Algorithm (Theorem 10.13):** Arithmetize each ROBP into a multilinear polynomial $p(x_1, \dots, x_m)$ over a large finite field $\mathbb{F}_q$ (with $q \ge 3m$), evaluate both polynomials at a **random point** $(r_1, \dots, r_m) \in \mathbb{F}_q^m$, and accept iff they agree. By the **Schwartz–Zippel Lemma**, two distinct degree-$m$ polynomials agree on at most $m/q \le 1/3$ of points.
 - *Code:* `eval_robp` in [ch10.rs](../src/ch10.rs) and [ch10.py](../python/ch10.py).
 
 **How the arithmetization works.** Give the start node value 1. A query node labelled $x_i$ with value $v$ sends $v \cdot r_i$ along its 1-edge and $v \cdot (1 - r_i)$ along its 0-edge; every node's value is the sum of what arrives on its incoming edges. The output is the value of the output-1 node. Equivalently,
@@ -160,10 +174,17 @@ Algebraically $p_{B_1} = x_1(1-x_2) + (1-x_1)x_2 = x_1 + x_2 - 2x_1x_2$, and $3 
 
 ## 10.3 Alternation & The Polynomial Hierarchy (PH)
 
+### Why this exists and when to use it
+
+- **Problem:** Questions with *exists* and *for all* layers do not fit NP.
+- **Trade-off:** It is an analysis device; no machine alternates.
+- **When:** Count the alternations: one gives NP or coNP, a fixed number the polynomial hierarchy, unlimited gives PSPACE.
+
+
 - An **Alternating Turing Machine (ATM)** has both **existential ($\exists$)** states (accept if *some* child accepts) and **universal ($\forall$)** states (accept if *all* children accept).
 - **Formal acceptance:** in the computation tree, label accepting configurations "accept" and rejecting ones "reject", then repeatedly label an $\exists$-configuration "accept" if some child is labelled "accept" and a $\forall$-configuration "accept" if all children are. The ATM accepts $w$ if the start configuration gets labelled "accept". A nondeterministic TM is an ATM with only $\exists$ states.
 - $\text{ATIME}(t(n))$ and $\text{ASPACE}(f(n))$: every branch halts within $t(n)$ steps / uses at most $f(n)$ cells. $\text{AP} = \bigcup_k \text{ATIME}(n^k)$, $\text{APSPACE} = \bigcup_k \text{ASPACE}(n^k)$, $\text{AL} = \text{ASPACE}(\log n)$.
-- **Key Equivalences (Theorems 10.18–10.19):**
+- **Key Equivalences (Theorem 10.21):**
   $$\text{AP} = \text{PSPACE}, \qquad \text{APSPACE} = \text{EXPTIME}, \qquad \text{AL} = \text{P}$$
   *(Alternating time = deterministic space; alternating space = exponential deterministic time.)* These follow from: for $f(n) \ge n$, $\text{ATIME}(f) \subseteq \text{SPACE}(f) \subseteq \text{ATIME}(f^2)$; for $f(n) \ge \log n$, $\text{ASPACE}(f) = \text{TIME}(2^{O(f)})$.
 
@@ -196,13 +217,20 @@ Both children of the $\forall$ root accept, so $\psi_1$ is true ($y = \lnot x$).
 
 ## 10.4 Interactive Proof Systems ($\text{IP} = \text{PSPACE}$)
 
+### Why this exists and when to use it
+
+- **Problem:** A weak computer wants to check a claim from a powerful, untrusted one.
+- **Trade-off:** Interaction and private randomness, with a small chance of being fooled.
+- **When:** Think of this for verifying outsourced computation. Soundness must hold against every prover, not the honest one.
+
+
 - Two parties: a **computationally unbounded Prover ($P$)** (can be dishonest!) and a **probabilistic polynomial-time Verifier ($V$)** exchanging messages.
 - Language $A \in \text{IP}$ iff:
   - **Completeness:** $w \in A \implies \exists P$ such that $\Pr[V \text{ accepts } w] \ge 2/3$.
   - **Soundness:** $w \notin A \implies \forall P^*$, $\Pr[V \text{ accepts } w] \le 1/3$.
 - Formal details: the interaction lasts a polynomial number of rounds, every message has polynomial length, and the verifier's coins are **private**. The constants $2/3$ and $1/3$ can be amplified by sequential repetition, as for BPP.
 - **Easy inclusions:** $\text{NP} \subseteq \text{IP}$ (the prover sends a certificate, the verifier checks it with no randomness) and $\text{BPP} \subseteq \text{IP}$ (the verifier ignores the prover). The power of IP comes from combining both.
-- **Classic Protocol — Graph Non-Isomorphism ($GNI \in \text{IP}$, Theorem 10.23):**
+- **Classic Protocol — Graph Non-Isomorphism ($GNI \in \text{IP}$):**
   1. Verifier secretly flips a coin $b \in \{0, 1\}$, picks a random permutation $\pi$, and sends $H = \pi(G_b)$ to Prover.
   2. Prover responds with a bit $b'$; Verifier accepts iff $b' = b$.
   - If $G_0 \not\cong G_1$, unbounded Prover can always tell which graph $H$ came from (accepts with prob 1).
@@ -210,7 +238,7 @@ Both children of the $\forall$ root accept, so $\psi_1$ is true ($y = \lnot x$).
   - One round therefore has soundness error $1/2$, which is not yet $\le 1/3$: run the round **twice** (or $k$ times) with fresh coins and accept only if the prover is right every time. Completeness stays 1; soundness error becomes $1/4$ (or $2^{-k}$).
   - $GNI$ is in coNP but not known to be in NP: there is no obvious short certificate for non-isomorphism, yet interaction plus private coins gives a convincing proof.
   - *Code:* `verify_graph_isomorphism` in [ch10.rs](../src/ch10.rs) and [ch10.py](../python/ch10.py).
-- **Shamir's Theorem (Theorem 10.24):** **$\text{IP} = \text{PSPACE}$.** (Proved by arithmetizing $TQBF$ into low-degree polynomials and running the **Sum-Check Protocol**.)
+- **Shamir's Theorem (Theorem 10.29):** **$\text{IP} = \text{PSPACE}$.** (Proved by arithmetizing $TQBF$ into low-degree polynomials and running the **Sum-Check Protocol**.)
 
 **Worked example 6 (GNI).** $G_0$ = the path $0-1-2-3$ and $G_1$ = the star with centre 0 and leaves 1, 2, 3. Both have 4 vertices and 3 edges, but the degree sequences $(1,2,2,1)$ and $(3,1,1,1)$ differ, so $G_0 \not\cong G_1$. If the verifier sends $H$ with edges $\{2,0\},\{0,3\},\{3,1\}$, the honest prover sees degrees $(2,1,1,2)$, no vertex of degree 3, and answers $b' = 0$. Indeed $\pi = (0 \mapsto 2, 1 \mapsto 0, 2 \mapsto 3, 3 \mapsto 1)$ maps $G_0$ onto $H$ (`verify_graph_isomorphism(4, path, H, [2,0,3,1])` returns `True`).
 
@@ -248,6 +276,13 @@ Final:   verifier computes p(4,7,11) = A(4,7)*B(4,11) = (-17)(41) = -697 = 5   O
 
 ## 10.5 Parallel Computation (The Class NC)
 
+### Why this exists and when to use it
+
+- **Problem:** More processors help only if the work splits.
+- **Trade-off:** Low depth can mean more total work.
+- **When:** Look for associative operations and tree-shaped dependencies. If the task is P-complete, do not expect a dramatic parallel speedup.
+
+
 - Model: **Uniform families of Boolean circuits** with **polynomial size** ($n^{O(1)}$ processors/gates) and **polylogarithmic depth** ($O(\log^k n)$ parallel time).
 - **Definitions.** A circuit family $(C_0, C_1, \dots)$ has one circuit per input length, built from AND, OR (fan-in 2) and NOT gates. **Size** = number of gates (≈ hardware/processors); **depth** = longest input-to-output path (≈ parallel time). The family is **uniform** if some log-space transducer outputs $\langle C_n \rangle$ on input $1^n$ (without uniformity, circuit families could even "decide" undecidable unary languages). $\text{NC}^k$ = languages decided by uniform families of size $n^{O(1)}$ and depth $O(\log^k n)$.
 - **$\text{NC} = \bigcup_{k \ge 1} \text{NC}^k$** ("Nick's Class" — problems efficiently parallelizable).
@@ -276,6 +311,13 @@ After $\lceil \log_2 8 \rceil = 3$ rounds position $i$ holds $a_0 + \dots + a_i$
 ---
 
 ## 10.6 Cryptography & One-Way Functions
+
+### Why this exists and when to use it
+
+- **Problem:** Here hardness protects secrets.
+- **Trade-off:** Security rests on unproved assumptions and on average-case, not worst-case, hardness.
+- **When:** Use vetted libraries. NP-hardness alone does not make a cipher, and textbook RSA is not secure.
+
 
 - **Private-key setting.** Sender and receiver share a secret key. The **one-time pad** XORs the message with a uniformly random key of the same length: ciphertext $c = m \oplus k$, decryption $c \oplus k = m$. Every ciphertext is equally likely for every message, so it is perfectly secure, but the key is as long as all the traffic and cannot be reused. Example: $m = 10110010$, $k = 01101100$ gives $c = 11011110$, and $c \oplus k = 10110010$.
 - **Public-key setting.** Everyone can encrypt with a public key; only the holder of the private key can decrypt. Security can then only be *computational* — this is where complexity theory enters.
@@ -342,6 +384,14 @@ Reading notes: $\text{BPP} \subseteq \text{PH}$ is a known but harder theorem (B
 | Crypto | one-way ⇒ $\text{P} \neq \text{NP}$; RSA trapdoor $d = e^{-1} \bmod \varphi(n)$ | invert bit by bit if $\text{P} = \text{NP}$ |
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Compare the matching 2-approximation with exact vertex cover on random graphs." Predict the worst ratio.
+2. "Find the smallest composite fooling Miller–Rabin with base 2."
+3. "Attack textbook RSA in two ways that padding prevents."
 
 ## Practice Exam Questions (with Full Solutions)
 

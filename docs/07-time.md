@@ -1,6 +1,6 @@
 # Chapter 7 — Time Complexity (P, NP, and NP-Completeness)
 
-**All three editions (1e, 2e, 3e; 2e renames §7.5 to *Additional NP-complete Problems*, same core content).**  
+**All three editions (1e, 2e, 3e).**  
 **Code:** [src/ch07.rs](../src/ch07.rs) (Rust) · [python/ch07.py](../python/ch07.py) (Python)
 
 > **Big Picture:** Even if a problem is decidable, an algorithm taking $2^n$ steps is useless for $n = 100$. Chapter 7 classifies decidable problems by **worst-case running time**, introduces the two most famous classes in computer science (**P** and **NP**), proves the **Cook–Levin Theorem** ($SAT$ is NP-complete), and builds a web of polynomial-time reductions across graph, logic, and number problems.
@@ -18,6 +18,13 @@ After working through this chapter you should be able to:
 ---
 
 ## 7.1 Measuring Complexity
+
+### Why this exists and when to use it
+
+- **Problem:** Decidable is useless if it takes longer than the universe lasts.
+- **Trade-off:** Worst-case, asymptotic analysis hides constants and typical behavior.
+- **When:** Use it to compare growth; measure when constants matter. State what $n$ is, in bits.
+
 
 - **Time complexity** $f(n)$ of a decider $M$: the maximum number of steps $M$ takes on any input of length $n$.
 - **Asymptotic notation:**
@@ -59,6 +66,13 @@ So nondeterminism costs at most an exponential — and nobody knows how to do be
 ---
 
 ## 7.2 The Class P
+
+### Why this exists and when to use it
+
+- **Problem:** We need a machine-independent meaning of "feasible".
+- **Trade-off:** $n^{100}$ counts as polynomial, and the class says nothing about constants.
+- **When:** If there is structure (graph search, Euclid, dynamic programming), expect P. The wrong choice is unary thinking: looping up to a number is exponential in its length.
+
 
 $$\text{P} = \bigcup_{k \ge 1} \text{TIME}(n^k)$$
 **Intuition:** Problems **solvable** in polynomial time on a deterministic computer.
@@ -106,6 +120,13 @@ $S \in \text{table}[1][4]$, so $aabb$ is accepted. (Running the same table on $a
 
 ## 7.3 The Class NP
 
+### Why this exists and when to use it
+
+- **Problem:** Many problems are easy to check and apparently hard to solve; NP names that shape.
+- **Trade-off:** Certificates show *yes* answers only.
+- **When:** Ask what a short proof of *yes* looks like. If the natural proof is of *no*, you are probably in coNP.
+
+
 ### Two Equivalent Definitions of NP (Theorem 7.20 — KNOW BOTH!)
 1. **Verifier Definition (Def 7.18):** $A \in \text{NP}$ iff there exists a **polynomial-time deterministic verifier** $V$ such that:
    $$A = \{w \mid \exists c \text{ with } |c| \le \text{poly}(|w|) \text{ such that } V \text{ accepts } \langle w, c \rangle\}$$
@@ -136,6 +157,13 @@ Every verifier above checks a certificate of polynomial length in polynomial tim
 ---
 
 ## 7.4 NP-Completeness & The Cook–Levin Theorem
+
+### Why this exists and when to use it
+
+- **Problem:** Thousands of hard problems turn out to be one problem, so failing on yours is not just lack of cleverness.
+- **Trade-off:** NP-completeness is worst case and about decision versions.
+- **When:** Before optimizing an exponential search, try a reduction from a known NP-complete problem. Reducing your problem *to* SAT proves nothing about hardness, though it may solve it.
+
 
 ### Polynomial-Time Mapping Reducibility ($\le_P$)
 $A \le_P B$ if there is a **polynomial-time computable** function $f : \Sigma^* \to \Sigma^*$ such that $w \in A \iff f(w) \in B$.
@@ -230,6 +258,13 @@ Writing each variable index takes $O(\log n)$ symbols, so the formula has length
 ---
 
 ## 7.5 Additional NP-Complete Problems (The Classic Reduction Web!)
+
+### Why this exists and when to use it
+
+- **Problem:** Real problems rarely look like formulas; gadgets carry hardness to graphs and numbers.
+- **Trade-off:** Gadget proofs are fiddly and both directions must be shown.
+- **When:** Pick the source closest in shape. Then respond with a solver, an approximation, a special case, or honest exponential search.
+
 
 Learn this reduction tree — almost every final exam asks you to reproduce or adapt one of these!
 
@@ -334,6 +369,14 @@ print(nums, t, subset_sum_nonnegative(nums, t))                    # [...] 11133
 | 3SAT → SUBSET-SUM | digits: 1 per variable column, 3 per clause column | no carries |
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Encode Sudoku as CNF and solve it." Predict the number of variables and clauses.
+2. "Time brute force and dynamic-programming subset sum as n grows and as the numbers grow." Predict which parameter hurts which.
+3. "My scheduling problem reduces to 3SAT, so it is NP-hard. Right?" Predict the answer.
 
 ## Practice Exam Questions (with Solution Outlines)
 

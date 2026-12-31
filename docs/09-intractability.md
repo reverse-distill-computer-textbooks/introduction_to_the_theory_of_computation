@@ -18,6 +18,13 @@ After this chapter you should be able to:
 
 ## 9.1 Hierarchy Theorems (More Time/Space = Strictly More Power)
 
+### Why this exists and when to use it
+
+- **Problem:** Are more resources really more power, or could everything be done quickly? Hierarchy theorems prove separations.
+- **Trade-off:** They separate the same resource at different bounds, and the witness language is artificial.
+- **When:** Use them to get real lower bounds, including through complete problems. They do not separate P from NP.
+
+
 ### Constructible Functions
 To prevent pathological functions that take too long just to compute their own resource bound:
 - **$f(n)$ is space-constructible** ($f(n) \ge \log n$) if the map $1^n \mapsto \text{binary}(f(n))$ is computable in $O(f(n))$ space.
@@ -81,11 +88,18 @@ $$EQ_{\text{REX}\uparrow} = \{\langle Q, R\rangle \mid Q, R \text{ are regular e
 
 ## 9.2 Relativization — Why Diagonalization Fails for $\text{P} \stackrel{?}{=} \text{NP}$
 
+### Why this exists and when to use it
+
+- **Problem:** Researchers needed to know why diagonalization kept failing on P versus NP.
+- **Trade-off:** It is a limit on proof methods, not an answer.
+- **When:** When you see a claimed proof, ask whether it would still hold with an oracle. If so, it cannot be right.
+
+
 Recall oracle machines $M^A$ from Chapter 6. Let $\text{P}^A$ and $\text{NP}^A$ be the classes P and NP when machines are given an oracle for language $A$.
 
 **Oracle TM, precisely.** An oracle TM has an extra *query tape* and three special states $q_?$, $q_{\text{yes}}$, $q_{\text{no}}$. When it enters $q_?$ with a string $y$ on the query tape, in **one step** it moves to $q_{\text{yes}}$ if $y \in A$ and to $q_{\text{no}}$ otherwise. Writing the query still costs one step per symbol, so a polynomial-time oracle machine can only ask polynomially long questions. Example: $\text{NP} \subseteq \text{P}^{SAT}$ and $\text{coNP} \subseteq \text{P}^{SAT}$ (reduce to $SAT$, ask once, and flip the answer for coNP).
 
-### Theorem 9.18 (Baker–Gill–Solovay Theorem — 1975)
+### Theorem 9.20 (Baker–Gill–Solovay Theorem — 1975)
 There exist two oracles $A$ and $B$ such that:
 1. **$\text{P}^A = \text{NP}^A$** (take $A = TQBF$: since $TQBF$ is PSPACE-complete, $\text{P}^{TQBF} = \text{NP}^{TQBF} = \text{PSPACE}$).
 2. **$\text{P}^B \neq \text{NP}^B$**.
@@ -130,6 +144,13 @@ Any proof technique (like standard diagonalization or simulation) that treats Tu
 ---
 
 ## 9.3 Circuit Complexity
+
+### Why this exists and when to use it
+
+- **Problem:** Circuits are concrete objects that one might count and bound, unlike arbitrary machines.
+- **Trade-off:** One circuit per input length allows uncomputable families, and explicit lower bounds remain very weak.
+- **When:** Use circuits to reason about hardware and to feed SAT solvers. A counting bound shows hard functions exist, not which they are.
+
 
 ### Boolean Circuits
 - A **Boolean circuit** is a DAG of `AND`, `OR`, and `NOT` gates (fan-in $\le 2$ for AND/OR, 1 for NOT) computing a Boolean function $f : \{0, 1\}^n \to \{0, 1\}$.
@@ -233,6 +254,14 @@ print(len(C), [s[:3] for s in sat])   # 12 [(0, 1, 0), (1, 0, 0), (1, 0, 1), (1,
 | Shannon | most $n$-input functions need $> 2^n/(2n)$ gates | $s(3(n+s)^2)^s < 2^{2^n}$ |
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Count functions of 3 inputs computable with at most k gates, k = 0..4."
+2. "Turn a 4-bit adder into CNF and ask a SAT solver for inputs summing to 9."
+3. "Why must a diagonalization proof of P ≠ NP fail?" Compare with the oracle argument.
 
 ## Practice Exam Questions (with Full Solutions)
 

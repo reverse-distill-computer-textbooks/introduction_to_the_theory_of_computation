@@ -17,6 +17,13 @@ After this chapter you should be able to:
 
 ## 1.1 Finite Automata (DFAs)
 
+### Why this exists and when to use it
+
+- **Problem:** Lexers, protocol handlers and controllers must react to an endless stream with fixed memory. A DFA is that program in its simplest form.
+- **Trade-off:** Every distinct thing to remember is a state, so independent conditions multiply. There is no counting without a limit.
+- **When:** Use it when a bounded summary of the past is enough. Do not use it, or a regex, for nesting.
+
+
 ### Formal Definition (Sipser Def 1.5)
 A **Deterministic Finite Automaton (DFA)** is a 5-tuple $M = (Q, \Sigma, \delta, q_0, F)$ where:
 1. $Q$ is a finite set of **states**.
@@ -102,6 +109,13 @@ Checks: $110$ goes $(E,N) \to (O,N) \to (E,N) \to (E,Z)$: in both $A$ and $B$, a
 
 ## 1.2 Nondeterminism (NFAs) and Subset Construction
 
+### Why this exists and when to use it
+
+- **Problem:** Some languages are easy to describe with a guess ("the tenth symbol from the end is 1") and awkward to describe step by step.
+- **Trade-off:** Removing the guess can cost $2^n$ states. Simulating the set of states instead costs time on every symbol.
+- **When:** Write an NFA to specify and to prove closure; determinize when matching must be fast and the result is small. The wrong choice is flipping an NFA's accept states to complement it.
+
+
 ### Formal Definition (Sipser Def 1.37)
 A **Nondeterministic Finite Automaton (NFA)** is a 5-tuple $N = (Q, \Sigma, \delta, q_0, F)$ where:
 $$\delta : Q \times \Sigma_\varepsilon \to \mathcal{P}(Q), \qquad \Sigma_\varepsilon = \Sigma \cup \{\varepsilon\}$$
@@ -162,6 +176,13 @@ Combined with the product construction, this shows: **the regular languages are 
 
 ## 1.3 Regular Expressions & Equivalence with Finite Automata
 
+### Why this exists and when to use it
+
+- **Problem:** State diagrams cannot be typed into a configuration file. Regular expressions are the textual form of exactly the same languages.
+- **Trade-off:** Compact to write, often unreadable when produced from an automaton. Programming regex libraries add features (backreferences) that leave the regular languages and may backtrack exponentially.
+- **When:** Use for token shapes and simple validation. Use a parser for anything nested, and an automata-based engine for untrusted input.
+
+
 ### Inductive Definition (Sipser Def 1.52)
 $R$ is a **regular expression** over $\Sigma$ if $R$ is:
 - Base cases: $a$ (for $a \in \Sigma$), $\varepsilon$ (the language $\{\varepsilon\}$), or $\emptyset$ (the empty language).
@@ -219,6 +240,13 @@ Result: $1^*00^*1(0 \cup 1)^*$. Reading it back: some 1s, then a block of 0s end
 ---
 
 ## 1.4 Nonregular Languages & The Pumping Lemma
+
+### Why this exists and when to use it
+
+- **Problem:** Without a proof of impossibility, people keep trying to fix a regex that can never work.
+- **Trade-off:** The pumping lemma only rules languages out, and passing it proves nothing. Myhill–Nerode is exact but needs you to find distinguishing suffixes.
+- **When:** Try closure with a known nonregular language first, then pumping, then Myhill–Nerode. Never choose the pumping length yourself.
+
 
 ### Theorem 1.70 (Pumping Lemma for Regular Languages)
 If $A$ is a regular language, then there exists a number $p \ge 1$ (the **pumping length**) such that for every string $s \in A$ with $|s| \ge p$, $s$ can be split into three pieces $s = xyz$ satisfying:
@@ -341,6 +369,14 @@ Notes on the last two rows. *Reversal:* reverse every arrow of a DFA for $A$, ma
 11. **Concluding "nonregular" from "I can't find a DFA":** you need a proof (pumping, closure, or Myhill–Nerode).
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Build a DFA for binary numbers divisible by 5 and test it exhaustively." Predict the number of states and what each remembers.
+2. "Time Python's `re` and an automaton engine on `(a|a)*b` against many `a`s." Predict both curves.
+3. "Prove $\{ww\}$ is not regular using $s=0^p0^p$." It cannot be done; see whether the AI notices.
 
 ## Practice Exam Questions (with Full Solutions)
 

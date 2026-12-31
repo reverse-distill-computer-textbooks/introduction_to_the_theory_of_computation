@@ -19,6 +19,13 @@ After this chapter you should be able to:
 
 ## 5.1 Undecidable Problems from Language Theory (Standard Reductions)
 
+### Why this exists and when to use it
+
+- **Problem:** Diagonalizing from scratch for every problem is unnecessary: transfer the difficulty instead.
+- **Trade-off:** Reductions are easy to write backwards, and the built machine must be described without being run.
+- **When:** Reduce *from* the known undecidable problem *to* yours. Use Rice for properties of the recognized language only, not of the code or its running.
+
+
 **"Reduce $A$ to $B$"** means: a solver for $B$ could be used as a subroutine to solve $A$. So "$A$ undecidable $\Rightarrow$ $B$ undecidable", with the known-hard problem as $A$.
 
 ### The Golden Rule of Reductions (Never Get This Backwards)
@@ -137,6 +144,13 @@ $L(G) = \Sigma^*$ $\iff$ no string is an accepting history $\iff$ $M$ does not a
 
 ## 5.2 A Simple Undecidable Problem: Post Correspondence Problem (PCP)
 
+### Why this exists and when to use it
+
+- **Problem:** Reductions to grammar questions need a hard problem that mentions no machines.
+- **Trade-off:** Its encoding of computations is intricate.
+- **When:** Choose PCP as the source for questions about strings and grammars, such as ambiguity. A bounded search can find a match but never prove there is none.
+
+
 - **Problem:** Given a finite collection of dominoes $P = \left\{ \left[\frac{t_1}{b_1}\right], \dots, \left[\frac{t_k}{b_k}\right] \right\}$, does there exist a non-empty sequence of indices $i_1, \dots, i_m$ (repeats allowed) such that $t_{i_1} \dots t_{i_m} = b_{i_1} \dots b_{i_m}$?
 - **Theorem 5.15:** $PCP$ is **UNDECIDABLE** (proved by reducing $A_{\text{TM}}$ via computation-history dominoes where the bottom string stays one configuration ahead of the top string, until $q_{\text{accept}}$ lets the top catch up).
 - *Code:* `bounded_pcp` in [ch05.rs](../src/ch05.rs) and [ch05.py](../python/ch05.py) solves the **bounded** version (length $\le k$) to let you experiment with domino matches; remember that unbounded PCP has no algorithm.
@@ -195,6 +209,13 @@ $$\#\, q_0 0 1 \,\#\, x q_1 1 \,\#\, x 1 q_{\text{acc}} \,\#\, x q_{\text{acc}} 
 ---
 
 ## 5.3 Mapping Reducibility ($\le_m$)
+
+### Why this exists and when to use it
+
+- **Problem:** "Use a solver for B" may negate answers, which hides whether B is recognizable.
+- **Trade-off:** Stricter: you may translate the question once and must keep the answer.
+- **When:** Use $\le_m$ to prove non-recognizability, by reducing $\overline{A_{TM}}$ to the target. For plain undecidability any reduction will do.
+
 
 ### Formal Definition (Sipser Def 5.20)
 Language $A$ is **mapping reducible** to language $B$ (written $A \le_m B$) if there exists a **computable function** $f : \Sigma^* \to \Sigma^*$ (computed by a TM that halts on every input) such that for every $w \in \Sigma^*$:
@@ -328,6 +349,14 @@ Fix $M_\emptyset$ with $L(M_\emptyset) = \emptyset$; by the semantic condition, 
 - **Rice:** every nontrivial semantic property of TMs is undecidable.
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Prove 'this program never accesses the network' undecidable with a wrapper function." Predict the wrapper.
+2. "Show a reduction in each direction between HALT and acceptance, and say which proves what."
+3. "Design a linter that finds all dead code exactly." Predict what the AI trades away.
 
 ## Practice Exam Questions (with Full Solutions)
 

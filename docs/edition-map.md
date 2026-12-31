@@ -15,9 +15,9 @@
 | Ch 3 Church–Turing, multitape, nondeterminism, enumerators | Present | Retained | Retained | Notes + general single-tape TM, Sipser $M_2$ ($0^{2^n}$), 2-tape $w\#w$ TM |
 | Ch 4 decidability, diagonalization, $A_{\text{TM}}$ | Present | Retained | Retained | Notes + deciders for $A_{\text{DFA}}$, $E_{\text{DFA}}$, $EQ_{\text{DFA}}$, $E_{\text{CFG}}$, $A_{\text{CFG}}$ |
 | Ch 5 computation-history reductions & mapping reductions | Present | Retained | Retained | Notes + $A_{\text{LBA}}$ cycle-detecting decider, Bounded PCP, 3COLOR→SAT, 3SAT→CLIQUE |
-| **Rice's theorem** | Not a principal numbered main-text section | **Discussed in selected solved problems** | Kept in exercises/solutions | Full formal statement, 5-line proof blueprint, and apply/fail exam guide in [docs/05-reductions.md](05-reductions.md) |
+| **Rice's theorem** | Stated in the chapter 5 body and set as a problem | **Discussed in selected solved problems** | Kept in exercises/solutions | Full formal statement, 5-line proof blueprint, and apply/fail exam guide in [docs/05-reductions.md](05-reductions.md) |
 | Ch 6 recursion theorem, logic, Turing reducibility, information | Present | Retained | Retained | Notes + quine (`SELF`), Cantor pairing, $(\mathbb{Z}_m, +)$ first-order model checker, RLE |
-| Ch 7 P, NP, Cook–Levin, NP-completeness | Present | Retained (§7.5 styled *Additional NP-complete Problems*) | Retained | Notes + 2-SAT (Tarjan SCC), NP verifiers, CLIQUE→VC, 3SAT→SUBSET-SUM, DP |
+| Ch 7 P, NP, Cook–Levin, NP-completeness | Present | Retained | Retained | Notes + 2-SAT (Tarjan SCC), NP verifiers, CLIQUE→VC, 3SAT→SUBSET-SUM, DP |
 | Ch 8 Savitch, PSPACE, L/NL/coNL | Present | Retained | Retained | Notes + Savitch `CAN-YIELD`, TQBF solver, Immerman–Szelepcsényi inductive counting |
 | Ch 9 hierarchy, relativization, circuits | Present | Retained | Retained | Notes + Boolean circuit evaluator, XOR circuit, Shannon counting, Baker–Gill–Solovay oracle demo |
 | Ch 10 approximation, BPP, ROBP, alternation, IP, NC, crypto | Present | Retained | Retained | Notes + 2-approx VC, Miller–Rabin, ROBP, GNI verifier, parallel prefix sum (NC), RSA |

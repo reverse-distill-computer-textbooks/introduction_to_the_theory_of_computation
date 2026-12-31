@@ -27,6 +27,13 @@ After working through this chapter you should be able to:
 
 ## 4.1 Decidable Languages (Regular & Context-Free)
 
+### Why this exists and when to use it
+
+- **Problem:** Tools need guarantees: equivalence of two state machines or emptiness of a grammar can be answered every time.
+- **Trade-off:** Deciders built from constructions can be exponentially large, and equivalence is lost once you move to context-free grammars.
+- **When:** If a question is about DFAs, expect an algorithm and ask for a counterexample string. Do not simulate a PDA to decide membership; convert to CNF.
+
+
 ### Decidable Problems for Regular Languages
 Every standard question about DFAs, NFAs, and Regexes is **decidable**.
 
@@ -206,6 +213,13 @@ The $EQ_{\text{DFA}}$ trick needs complement and intersection, and CFLs are clos
 
 ## 4.2 Undecidability & Diagonalization
 
+### Why this exists and when to use it
+
+- **Problem:** It marks the end of what analysis tools can do.
+- **Trade-off:** The result is about all programs; particular programs can often be settled.
+- **When:** When a feature asks a yes/no question about behavior, choose a compromise openly: *unknown*, a restricted language, a step bound, or a programmer-supplied proof. Never report "no evidence" as "no".
+
+
 ### Countable vs. Uncountable Sets (Cantor's Theorem)
 
 **Definitions.** A function $f : A \to B$ is **one-to-one** if $a \ne a'$ implies $f(a) \ne f(a')$, and **onto** if every $b \in B$ equals $f(a)$ for some $a$. A **correspondence** (bijection) is both. Two sets have the **same size** if there is a correspondence between them — this is the only meaningful notion of size for infinite sets.
@@ -324,6 +338,14 @@ A language $A$ is **co-Turing-recognizable** if its complement $\overline{A}$ is
 - **Corollary:** $\overline{A_{\text{TM}}}$ is not recognizable.
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Find the shortest string separating two similar regexes by a product automaton." Predict it.
+2. "Write `halts(source)` for any Python program," then run it on the contrary program. Predict whether the AI admits it cannot.
+3. "Which are decidable: halts within 1000 steps; ever halts; longer than 100 lines; ever prints hello?" Answer first.
 
 ## Practice Exam Questions (with Full Solutions)
 

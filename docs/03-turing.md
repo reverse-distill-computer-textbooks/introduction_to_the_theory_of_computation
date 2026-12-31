@@ -17,6 +17,13 @@ After working through this chapter you should be able to:
 
 ## 3.1 Turing Machines
 
+### Why this exists and when to use it
+
+- **Problem:** To prove that *no program* can do something, "program" needs an exact definition that is as powerful as real computers.
+- **Trade-off:** The model is painfully slow and low level; nobody programs it.
+- **When:** Use it to define and prove, not to implement. Always separate *accepts correctly* from *always halts*: a timeout does not make a recognizer a decider.
+
+
 ### Formal Definition (Sipser Def 3.3)
 A **Turing Machine** is a 7-tuple $M = (Q, \Sigma, \Gamma, \delta, q_0, q_{\text{accept}}, q_{\text{reject}})$ where:
 1. $Q$ is a finite set of states.
@@ -109,6 +116,13 @@ Exam questions often ask for an implementation-level description. These standard
 
 ## 3.2 Variants of Turing Machines
 
+### Why this exists and when to use it
+
+- **Problem:** A definition is only trustworthy if reasonable changes do not alter what it can compute.
+- **Trade-off:** Equal power is not equal speed: multitape costs a square, nondeterminism apparently an exponential.
+- **When:** Pick whichever model makes the argument short. To run several possibly endless searches, dovetail; depth-first search can starve a branch.
+
+
 **Robustness Theorem:** All the following variants are **equivalent in computability power** to the standard deterministic single-tape TM (they recognize the exact same class of languages, and decide the exact same class of languages).
 
 The proof pattern is always the same: (1) the standard TM is trivially a special case of the variant, and (2) the variant can be **simulated** by a standard TM. Simulations must preserve halting behaviour (a simulated decider must give a decider) — check this explicitly on exams.
@@ -132,7 +146,7 @@ Suppose the 2-tape step is $\delta(q, 1, a) = (r, 0, c, \text{R}, \text{R})$. Th
 Transition function $\delta : Q \times \Gamma \to \mathcal{P}(Q \times \Gamma \times \{\text{L}, \text{R}\})$. Accepts iff **at least one** branch in the computation tree reaches $q_{\text{accept}}$.
 - **Simulation on a Deterministic 3-Tape TM:** Use **Breadth-First Search (BFS)** — NEVER Depth-First Search (DFS).
   - **Why BFS and NOT DFS? (CLASSIC EXAM QUESTION!)** A branch in the NTM's tree might loop forever! DFS would get stuck down an infinite non-accepting branch and never find an accepting branch to its right. BFS explores all paths of length 1, then length 2, etc., using an address tape over $\{1, \dots, b\}^*$ (where $b$ is max branching factor) to replay paths in shortlex order.
-  - **Corollary 3.18:** A language is decidable iff some nondeterministic TM decides it (a nondeterministic *decider* halts on **all** branches, so its tree is finite and BFS halts).
+  - **Corollary 3.19:** A language is decidable iff some nondeterministic TM decides it (a nondeterministic *decider* halts on **all** branches, so its tree is finite and BFS halts).
 
 **Full proof of the simulation.** Let $N$ be an NTM and $b$ the largest number of choices in any $\delta(q, a)$. Number the choices of each $\delta(q, a)$ as $1, 2, \dots$. A string over $\{1, \dots, b\}$ is an **address**: it names the branch that takes choice $d_1$ at step 1, $d_2$ at step 2, and so on (an address may name a choice that does not exist; such addresses are skipped). The deterministic machine $D$ has three tapes:
 1. the **input tape**, never changed;
@@ -224,6 +238,13 @@ The looping strings never block anything because every run is cut off after $i$ 
 
 ## 3.3 The Definition of Algorithm & The Church–Turing Thesis
 
+### Why this exists and when to use it
+
+- **Problem:** "Find a procedure" cannot be refuted until procedure is defined. Hilbert's tenth problem is the example.
+- **Trade-off:** The Church–Turing thesis is supported, not proved, and says nothing about efficiency.
+- **When:** From here on describe algorithms at a high level, provided every step finishes. "Try all integers, then reject" is not a step.
+
+
 - **Hilbert's 10th Problem (1900):** Find an algorithm to test whether a multivariate polynomial has an integral root ($D = \{p \mid p \text{ has an integral root}\}$).
   - Note: $D$ IS **Turing-recognizable** (just dovetail over all integer tuples!). In 1970, Matiyasevich proved $D$ is **undecidable**.
 - **Church–Turing Thesis:** *The intuitive notion of "algorithm" is completely captured by the formal notion of a Turing Machine.* (This is a thesis/definition connecting an informal concept to a formal one — it cannot be mathematically proved, only supported by the equivalence of all known models: TMs, $\lambda$-calculus, RAMs, Post systems, modern programming languages.)
@@ -290,6 +311,14 @@ How to read the table: for **deciders**, sequential composition is safe because 
 - Closure: decidable — $\cup, \cap, \circ, *$, complement; recognizable — $\cup, \cap, \circ, *$ but **not** complement.
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Simulate the machine for $0^{2^n}$ on 0000 and print each configuration." Predict the step count.
+2. "Simulate a nondeterministic machine with one looping branch, depth first and breadth first." Predict which finishes.
+3. "Is 'try every integer until a root appears, else reject' a decider?" Predict the objection.
 
 ## Practice Exam Questions (with Full Solutions)
 

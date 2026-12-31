@@ -22,6 +22,13 @@ After this chapter you should be able to:
 
 ## 8.1 Space Complexity & Savitch's Theorem
 
+### Why this exists and when to use it
+
+- **Problem:** Exploring all nondeterministic choices seems to need exponential memory.
+- **Trade-off:** Savitch saves memory by recomputing, at a large cost in time.
+- **When:** Use the recompute idea when memory is the binding limit. If memory is plentiful, breadth-first search is far faster.
+
+
 ### Formal Definitions (Sipser Def 8.1–8.2)
 - Let $M$ be a **deterministic** TM that halts on every input. Its **space complexity** is the function $f : \mathbb{N} \to \mathbb{N}$ where $f(n)$ is the maximum number of tape cells $M$ scans on any input of length $n$.
 - Let $N$ be a **nondeterministic** TM all of whose branches halt on every input. Its space complexity $f(n)$ is the maximum number of cells scanned on **any branch** of its computation, over all inputs of length $n$.
@@ -88,6 +95,13 @@ CANYIELD(0,4,4)            depth 1: try midpoints m = 0,1,2,...
 
 ## 8.2 The Class PSPACE
 
+### Why this exists and when to use it
+
+- **Problem:** Memory can be reused, so this class captures exhaustive search over exponential possibilities.
+- **Trade-off:** Polynomial space still allows exponential time.
+- **When:** If each candidate can be checked and then forgotten, the problem is in PSPACE. That says nothing about being practical.
+
+
 $$\text{PSPACE} = \bigcup_{k \ge 1} \text{SPACE}(n^k) = \bigcup_{k \ge 1} \text{NSPACE}(n^k) = \text{NPSPACE}$$
 and $\text{EXPTIME} = \bigcup_{k \ge 1} \text{TIME}(2^{n^k})$.
 - **Master inclusion chain (worth knowing by heart):**
@@ -100,6 +114,13 @@ and $\text{EXPTIME} = \bigcup_{k \ge 1} \text{TIME}(2^{n^k})$.
 ---
 
 ## 8.3 PSPACE-Completeness
+
+### Why this exists and when to use it
+
+- **Problem:** Games and planning against an opponent have no short certificate; they need their own notion of hardest.
+- **Trade-off:** Harder than NP as far as we know, so SAT solvers are not enough.
+- **When:** Suspect PSPACE-hardness when the question alternates *there is a move* with *for every reply*. A single winning line is not a winning strategy.
+
 
 A language $B$ is **PSPACE-complete** if:
 1. $B \in \text{PSPACE}$, AND
@@ -190,6 +211,13 @@ The construction was checked by brute force while preparing these notes: on 300 
 ---
 
 ## 8.4–8.6 The Classes L, NL, and $\text{NL} = \text{coNL}$
+
+### Why this exists and when to use it
+
+- **Problem:** Some inputs are far larger than memory, and only a few pointers can be kept.
+- **Trade-off:** Saving memory often means recomputing, and intermediate results cannot be stored.
+- **When:** Ask for a constant number of counters for streaming checks. NL = coNL means certifying *no path* is as cheap as certifying *path*; no such result is known for time.
+
 
 ### Sublinear Space Model (Read-Only Input Tape)
 To measure space $< n$ (like $O(\log n)$), we use a **2-tape TM**:
@@ -327,6 +355,14 @@ print(immerman_szelepcsenyi_non_reach(G, 3, 0))  # False (3 -> 0 is an edge)
 | I–S (8.27) | $\text{NL} = \text{coNL}$ | inductive counting $c_0, c_1, \dots$ |
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Compare BFS and Savitch reachability on a 30-node path: peak memory and calls."
+2. "Evaluate a QBF and return the winning strategy." Predict its size for 10 alternations.
+3. "Find a request id with no response in a huge log using constant memory." Predict what needs more memory or passes.
 
 ## Practice Exam Questions (with Full Solutions)
 

@@ -18,6 +18,13 @@ After working through this chapter you should be able to:
 
 ## 2.1 Context-Free Grammars (CFGs)
 
+### Why this exists and when to use it
+
+- **Problem:** Finite automata cannot describe nesting, which every programming language and data format has. A grammar also records structure, not just membership.
+- **Trade-off:** Grammars can be ambiguous, and no algorithm detects ambiguity in general. Normal forms make algorithms easy and grammars unreadable.
+- **When:** Use a grammar for syntax; leave "declared before use" and types to a later pass. The wrong choice is one flat rule $E \to E+E \mid E \times E$ that leaves precedence undefined.
+
+
 ### Formal Definition (Sipser Def 2.2)
 A **Context-Free Grammar** is a 4-tuple $G = (V, \Sigma, R, S)$ where:
 1. $V$ is a finite set of **variables (nonterminals)**.
@@ -126,6 +133,13 @@ How some entries arise: $T[2,3]$: split $k=2$ gives $(U_b, B) \in T[2,2] \times 
 
 ## 2.2 Pushdown Automata (PDAs)
 
+### Why this exists and when to use it
+
+- **Problem:** A generator is not a recognizer. The stack is the least memory that can check matching pairs.
+- **Trade-off:** Reading the stack destroys it, and recognizing all CFLs needs guessing.
+- **When:** Think of recursive descent as a PDA using the call stack. If you need two independent counts, one stack is not enough.
+
+
 ### Formal Definition (Sipser Def 2.13)
 A **(Nondeterministic) Pushdown Automaton** is a 6-tuple $P = (Q, \Sigma, \Gamma, \delta, q_0, F)$ where:
 - $\Gamma$ is a finite **stack alphabet** (often includes bottom-of-stack marker `$`).
@@ -195,6 +209,13 @@ With $A_{q_1 q_1} \to \varepsilon$ (rule 1) the useful part of the grammar is $A
 ---
 
 ## 2.3 Non-Context-Free Languages & The CFL Pumping Lemma
+
+### Why this exists and when to use it
+
+- **Problem:** It settles whether a feature can be put in the grammar at all.
+- **Trade-off:** Five pieces and an adversary make the case analysis long, and the lemma cannot show that a language is context-free.
+- **When:** Intersect with a regular language first to simplify, then pump. Remember $ww^{\mathcal R}$ is context-free and $ww$ is not.
+
 
 ### Theorem 2.34 (Pumping Lemma for Context-Free Languages)
 If $A$ is a CFL, there exists a pumping length $p \ge 1$ such that every string $s \in A$ with $|s| \ge p$ can be split into **five** pieces $s = uvxyz$ satisfying:
@@ -267,6 +288,13 @@ Removing symbols never creates disorder, so $s'$ is still of the form $a^*b^*c^*
 ---
 
 ## 2.4 Deterministic Context-Free Languages (NEW in 3rd Edition!)
+
+### Why this exists and when to use it
+
+- **Problem:** A compiler cannot afford to guess and backtrack. Deterministic grammars can be parsed in one left-to-right pass, and conflicts are found when the parser is built.
+- **Trade-off:** Some context-free languages have no deterministic parser, and LR conflict messages are hard to read.
+- **When:** Use an LR generator for large grammars, recursive descent when error messages matter, a general parser when the grammar must stay ambiguous.
+
 
 Section 2.4 is the **major addition of the 3rd edition** and is increasingly tested in courses using Sipser 3e.
 
@@ -367,6 +395,14 @@ The reductions in order (3, 2, 3, 1) are the rightmost derivation $E \Rightarrow
 - Not CFL: $a^nb^nc^n$, $ww$, $a^ib^jc^id^j$, $a^{n^2}$, equal numbers of $a,b,c$.
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Write recursive descent for $E \to E-T \mid T$." Predict what goes wrong with left recursion and check that `8-3-2` gives 3.
+2. "Feed an ambiguous expression grammar to an LR generator and explain each conflict." Predict the number and kind.
+3. "Implement CYK and time n = 100, 200, 400." Predict the ratios.
 
 ## Practice Exam Questions (with Full Solutions)
 

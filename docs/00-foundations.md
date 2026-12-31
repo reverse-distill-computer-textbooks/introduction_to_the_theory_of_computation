@@ -18,6 +18,13 @@ After this chapter you should be able to:
 
 ## 0.1 Automata, Computability, and Complexity — The Big Picture
 
+### Why this exists and when to use it
+
+- **Problem:** Engineering effort cannot beat a theorem. This map tells you which requests are impossible (decide whether any program halts), which are probably intractable (optimal schedules for any input) and which merely need a stronger model (matching nested brackets).
+- **Trade-off:** The theory speaks about worst cases and unbounded inputs, so it can sound more pessimistic than your real data.
+- **When:** Use it before promising a feature that says *always*, *exactly* or *fast for every input*. The wrong move is to treat "hard in general" as "give up": restrict the input, approximate, or allow "unknown".
+
+
 Theory of Computation asks one central question: **What are the fundamental capabilities and limitations of computers?** Sipser divides the course into three parts:
 
 | Part | Chapters | Central Question | Typical Result |
@@ -31,6 +38,13 @@ Theory of Computation asks one central question: **What are the fundamental capa
 ---
 
 ## 0.2 Mathematical Notions and Terminology
+
+### Why this exists and when to use it
+
+- **Problem:** Informal words such as "the set of inputs" or "the same kind of state" hide the mistakes that break proofs. Sets, functions, relations, graphs and strings make a claim precise enough to be refuted.
+- **Trade-off:** Notation takes practice, and near-identical symbols ($\varepsilon$, $\emptyset$, $\{\varepsilon\}$) mean very different things.
+- **When:** Use a set when order and repeats do not matter, a tuple when position has a role, an equivalence relation when you want to treat things as identical. Check all three properties: "differs by at most 1" is not an equivalence.
+
 
 ### Sets, Subsets, and Power Sets
 - A **set** is an unordered collection of distinct objects (no duplicates). Write $a \in A$ ("$a$ is an element of $A$"), $\emptyset$ for the empty set, and $|A|$ for cardinality.
@@ -185,6 +199,13 @@ For example, the negation of "$\exists p\, \forall s\, (|s| \ge p \to \exists$ a
 
 ## 0.3–0.4 Definitions, Theorems, and Proof Techniques
 
+### Why this exists and when to use it
+
+- **Problem:** Tests check finitely many inputs; the claims here cover all strings and all programs, and a claim of impossibility cannot be tested at all.
+- **Trade-off:** A proof takes longer than a test and proves only what was stated, about the model, not about your implementation.
+- **When:** Construct for *there exists*, contradict for *there is no*, induct for *every length*, pigeonhole for *two must coincide*. The wrong choice is offering examples for a *for all* statement.
+
+
 Mathematical writing uses fixed words. A **definition** fixes the meaning of a term. A **theorem** is a proven statement of importance; a **lemma** is a helper statement proved on the way; a **corollary** follows quickly from a theorem. A **proof** is a convincing argument, at a level of detail the reader can check, that a statement is true *in every case it covers*.
 
 **How to find a proof (practical advice).** (1) Rewrite the statement precisely: what is assumed, what must be shown, which quantifiers are involved? An "iff" is two proofs. (2) Try small examples to see *why* it is true; if an example breaks it, you have a counterexample instead. (3) Try the simplest relevant technique below. (4) Write the final proof so every step follows from earlier ones, then re-read it as a sceptic.
@@ -300,6 +321,14 @@ print("all checks passed")
 ```
 
 ---
+
+### Experiments to run with your AI
+
+Predict the outcome before you ask. You do not need to type any code yourself.
+
+1. "Give three small relations, each failing exactly one equivalence property." Predict which is hardest to build on two elements.
+2. "Find the flaw: every graph with n nodes and n-1 edges is a tree (by induction)." The claim is false; see whether the AI says so or patches the proof.
+3. "List the first 20 binary strings in shortlex and in dictionary order." Predict where `1` appears in each.
 
 ## Practice Exam Questions (with Full Solutions)
 

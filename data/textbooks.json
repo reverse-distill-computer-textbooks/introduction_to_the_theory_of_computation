@@ -1,0 +1,536 @@
+{
+ "ui": {
+  "viewer": "Original textbook",
+  "edition": "Edition",
+  "previous": "Previous",
+  "next": "Next",
+  "show": "Show original",
+  "hide": "Hide original",
+  "showBrowse": "Show browse",
+  "hideBrowse": "Hide browse",
+  "loading": "Loading textbook…",
+  "failed": "Could not display this textbook page.",
+  "unmapped": "This edition has no matching section."
+ },
+ "editions": [
+  {
+   "label": "1st edition, 1997 (scan)",
+   "type": "pdf",
+   "file": "Sipser_1st_Ed_1997.pdf"
+  },
+  {
+   "label": "2nd edition, 2006",
+   "type": "pdf",
+   "file": "Sipser_2nd_Ed_2005.pdf"
+  },
+  {
+   "label": "3rd edition, 2013",
+   "type": "pdf",
+   "file": "Sipser_3rd_Ed_2012.pdf"
+  }
+ ],
+ "sections": {
+  "00": {
+   "": [
+    15,
+    18,
+    25
+   ],
+   "0-1-automata-computability-and-complexity-the-big-picture": [
+    15,
+    18,
+    25
+   ],
+   "0-2-mathematical-notions-and-terminology": [
+    17,
+    20,
+    27
+   ],
+   "0-3-0-4-definitions-theorems-and-proof-techniques": [
+    31,
+    34,
+    41
+   ],
+   "common-final-exam-pitfalls": [
+    null,
+    null,
+    null
+   ],
+   "final-exam-cheat-sheet-foundations": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-full-solutions": [
+    null,
+    null,
+    null
+   ]
+  },
+  "01": {
+   "": [
+    45,
+    47,
+    55
+   ],
+   "1-1-finite-automata-dfas": [
+    45,
+    47,
+    55
+   ],
+   "1-2-nondeterminism-nfas-and-subset-construction": [
+    61,
+    63,
+    71
+   ],
+   "1-3-regular-expressions-equivalence-with-finite-automata": [
+    77,
+    79,
+    87
+   ],
+   "1-4-nonregular-languages-the-pumping-lemma": [
+    91,
+    93,
+    101
+   ],
+   "myhill-nerode-theorem-2nd-edition-solved-problems-essential": [
+    91,
+    93,
+    101
+   ],
+   "final-exam-cheat-sheet-regular-languages": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-full-solutions": [
+    null,
+    null,
+    null
+   ]
+  },
+  "02": {
+   "": [
+    105,
+    115,
+    125
+   ],
+   "2-1-context-free-grammars-cfgs": [
+    106,
+    116,
+    126
+   ],
+   "2-2-pushdown-automata-pdas": [
+    115,
+    125,
+    135
+   ],
+   "2-3-non-context-free-languages-the-cfl-pumping-lemma": [
+    129,
+    139,
+    149
+   ],
+   "2-4-deterministic-context-free-languages-new-in-3rd-edition": [
+    null,
+    null,
+    154
+   ],
+   "common-mistakes-exam-traps": [
+    null,
+    null,
+    null
+   ],
+   "cheat-sheet": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-full-solutions": [
+    null,
+    null,
+    null
+   ]
+  },
+  "03": {
+   "": [
+    139,
+    152,
+    189
+   ],
+   "3-1-turing-machines": [
+    139,
+    152,
+    189
+   ],
+   "3-2-variants-of-turing-machines": [
+    150,
+    163,
+    200
+   ],
+   "3-3-the-definition-of-algorithm-the-church-turing-thesis": [
+    156,
+    169,
+    206
+   ],
+   "closure-properties-of-decidable-recognizable-languages": [
+    null,
+    null,
+    null
+   ],
+   "common-mistakes-exam-traps": [
+    null,
+    null,
+    null
+   ],
+   "cheat-sheet": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-full-solutions": [
+    null,
+    null,
+    null
+   ]
+  },
+  "04": {
+   "": [
+    165,
+    179,
+    217
+   ],
+   "learning-outcomes": [
+    null,
+    null,
+    null
+   ],
+   "4-0-ground-rules-encodings-and-how-to-write-a-decider": [
+    165,
+    179,
+    217
+   ],
+   "4-1-decidable-languages-regular-context-free": [
+    166,
+    180,
+    218
+   ],
+   "4-2-undecidability-diagonalization": [
+    173,
+    187,
+    225
+   ],
+   "final-exam-master-classification-table-ch-4": [
+    null,
+    null,
+    null
+   ],
+   "common-mistakes-exam-traps": [
+    null,
+    null,
+    null
+   ],
+   "cheat-sheet": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-full-solutions": [
+    null,
+    null,
+    null
+   ]
+  },
+  "05": {
+   "": [
+    185,
+    201,
+    239
+   ],
+   "learning-outcomes": [
+    null,
+    null,
+    null
+   ],
+   "5-1-undecidable-problems-from-language-theory-standard-reductions": [
+    186,
+    202,
+    240
+   ],
+   "linear-bounded-automata-computation-history-reductions": [
+    186,
+    202,
+    240
+   ],
+   "5-2-a-simple-undecidable-problem-post-correspondence-problem-pcp": [
+    197,
+    213,
+    251
+   ],
+   "5-3-mapping-reducibility-le-m": [
+    203,
+    220,
+    258
+   ],
+   "rice-s-theorem-2nd-edition-solved-problems-do-not-skip": [
+    203,
+    220,
+    258
+   ],
+   "classification-table-ch-5": [
+    null,
+    null,
+    null
+   ],
+   "common-mistakes-exam-traps": [
+    null,
+    null,
+    null
+   ],
+   "cheat-sheet": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-full-solutions": [
+    null,
+    null,
+    null
+   ]
+  },
+  "06": {
+   "": [
+    211,
+    230,
+    269
+   ],
+   "6-1-the-recursion-theorem-self-reference": [
+    211,
+    230,
+    269
+   ],
+   "6-2-decidability-of-logical-theories": [
+    218,
+    237,
+    276
+   ],
+   "6-3-turing-reducibility-le-t-and-oracles": [
+    225,
+    245,
+    284
+   ],
+   "6-4-a-definition-of-information-kolmogorov-complexity": [
+    227,
+    246,
+    285
+   ],
+   "chapter-6-cheat-sheet": [
+    null,
+    null,
+    null
+   ],
+   "common-mistakes-all-sections": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-solution-outlines": [
+    null,
+    null,
+    null
+   ]
+  },
+  "07": {
+   "": [
+    239,
+    259,
+    299
+   ],
+   "7-1-measuring-complexity": [
+    239,
+    259,
+    299
+   ],
+   "7-2-the-class-p": [
+    248,
+    268,
+    308
+   ],
+   "7-3-the-class-np": [
+    255,
+    276,
+    316
+   ],
+   "7-4-np-completeness-the-cook-levin-theorem": [
+    262,
+    283,
+    323
+   ],
+   "7-5-additional-np-complete-problems-the-classic-reduction-web": [
+    274,
+    295,
+    335
+   ],
+   "exam-traps-whole-chapter": [
+    null,
+    null,
+    null
+   ],
+   "chapter-7-cheat-sheet": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-solution-outlines": [
+    null,
+    null,
+    null
+   ]
+  },
+  "08": {
+   "": [
+    291,
+    314,
+    355
+   ],
+   "learning-outcomes": [
+    null,
+    null,
+    null
+   ],
+   "8-1-space-complexity-savitch-s-theorem": [
+    293,
+    316,
+    357
+   ],
+   "8-2-the-class-pspace": [
+    295,
+    319,
+    360
+   ],
+   "8-3-pspace-completeness": [
+    297,
+    320,
+    361
+   ],
+   "8-4-8-6-the-classes-l-nl-and-text-nl-text-conl": [
+    308,
+    331,
+    372
+   ],
+   "common-final-exam-pitfalls": [
+    null,
+    null,
+    null
+   ],
+   "cheat-sheet": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-full-solutions": [
+    null,
+    null,
+    null
+   ]
+  },
+  "09": {
+   "": [
+    319,
+    345,
+    387
+   ],
+   "learning-outcomes": [
+    null,
+    null,
+    null
+   ],
+   "9-1-hierarchy-theorems-more-time-space-strictly-more-power": [
+    320,
+    346,
+    388
+   ],
+   "9-2-relativization-why-diagonalization-fails-for-text-p-stackrel-text-np": [
+    332,
+    358,
+    400
+   ],
+   "9-3-circuit-complexity": [
+    335,
+    361,
+    403
+   ],
+   "common-final-exam-pitfalls": [
+    null,
+    null,
+    null
+   ],
+   "cheat-sheet": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-full-solutions": [
+    null,
+    null,
+    null
+   ]
+  },
+  "10": {
+   "": [
+    347,
+    375,
+    417
+   ],
+   "10-1-approximation-algorithms": [
+    347,
+    375,
+    417
+   ],
+   "10-2-probabilistic-algorithms-bpp-primality-read-once-branching-programs": [
+    349,
+    378,
+    420
+   ],
+   "10-3-alternation-the-polynomial-hierarchy-ph": [
+    362,
+    390,
+    432
+   ],
+   "10-4-interactive-proof-systems-text-ip-text-pspace": [
+    368,
+    397,
+    439
+   ],
+   "10-5-parallel-computation-the-class-nc": [
+    380,
+    409,
+    451
+   ],
+   "10-6-cryptography-one-way-functions": [
+    386,
+    415,
+    457
+   ],
+   "final-exam-big-picture-complexity-map-chapters-7-10": [
+    null,
+    null,
+    null
+   ],
+   "common-mistakes-and-exam-traps": [
+    null,
+    null,
+    null
+   ],
+   "cheat-sheet": [
+    null,
+    null,
+    null
+   ],
+   "practice-exam-questions-with-full-solutions": [
+    null,
+    null,
+    null
+   ]
+  }
+ }
+}
