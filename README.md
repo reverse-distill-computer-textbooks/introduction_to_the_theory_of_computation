@@ -69,6 +69,12 @@ assert!(min_dfa.accepts("11010"));
 
 Executable code illuminates algorithms, reductions, and finite models; running code can never prove undecidability or complexity lower bounds. Bounded simulators (such as `TuringMachine::run` with a step budget and `bounded_pcp`) explicitly bound execution and do **not** decide undecidable problems.
 
+## Reading beside your copy of the book
+
+Put your own PDFs in `textbooks/` (ignored by git): `Sipser_1st_Ed_1997.pdf`, `Sipser_2nd_Ed_2005.pdf`, `Sipser_3rd_Ed_2012.pdf`; any subset works. Serve this folder over HTTP and press **Show original**. The pane follows the section you are reading. Rebuild the page map with `uv run scripts/build_textbook_map.py`, and check the notes' Python examples with `uv run scripts/check_examples.py`.
+
+The notes were rewritten by AI and have **not been reviewed by a person**. The viewer in `assets/` includes PDF.js and DjVu.js; DjVu.js is GPL-licensed.
+
 ## Source and Publication Notes
 
 Original editions: first (1997, ISBN 0-534-94728-X), second (2006, ISBN 0-534-95097-3), third (released 2012; ©2013, ISBN 978-1-13318-779-0). Independent educational companion, not affiliated with the author or publisher. Repository MIT license governs this companion's original material only.

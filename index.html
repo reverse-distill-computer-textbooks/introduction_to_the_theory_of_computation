@@ -11,12 +11,13 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/core.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/rust.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/python.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/bash.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.10.0/build/highlight.min.js"></script>
 <style>
 :root {
+  --paper: var(--bg);
+  --ink: var(--text);
+  --line: var(--border);
+  --sidebar: var(--surface);
   --bg: #ffffff;
   --surface: #f6f8fa;
   --border: #d0d7de;
@@ -57,10 +58,18 @@ aside {
   border-right: 1px solid var(--border);
   padding: 1.25rem 1rem;
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: var(--header);
+  align-self: start;
+  height: calc(100vh - var(--header));
   overflow-y: auto;
 }
+header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border); }
+header strong { margin-right: auto; }
+header button, .textbook-toolbar button { font: inherit; font-size: .85rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: .3rem .7rem; cursor: pointer; }
+.sections { list-style: none; padding: 0 0 0 .8rem; margin: 0; }
+.sections a { font-size: .82rem; color: var(--muted); padding: .25rem .5rem; }
+article h2 { scroll-margin-top: calc(var(--header) + .5rem); }
+article table { display: block; overflow-x: auto; }
 .brand { font-weight: 700; font-size: 1.05rem; margin-bottom: 0.25rem; }
 .brand-sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 1rem; }
 .nav-section {
@@ -323,15 +332,21 @@ article th { background: var(--surface); }
 
 @media (max-width: 820px) {
   .layout { grid-template-columns: 1fr; }
-  aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  aside { position: static; height: auto; max-height: 45vh; border-right: none; border-bottom: 1px solid var(--border); }
   main { padding: 1.25rem 1rem 3rem; }
 }
 </style>
+<link rel="stylesheet" href="assets/textbook.css">
+<script defer src="assets/textbook.js"></script>
 </head>
 <body>
+<header>
+  <strong>Theory of Computation</strong>
+  <button id="toggle-browse" class="textbook-toggle" type="button" aria-expanded="true" hidden><span class="show-label">Show browse</span><span class="hide-label">Hide browse</span></button>
+  <button id="toggle-textbook" class="textbook-toggle" type="button" aria-expanded="false" hidden><span class="show-label">Show original</span><span class="hide-label">Hide original</span></button>
+</header>
 <div class="layout">
   <aside>
-    <div class="brand">Theory of Computation</div>
     <div class="brand-sub">Sipser 1e–3e · Exam Study Notes + Rust &amp; Python</div>
     <div class="nav-section">Overview</div>
     <ul class="nav-list">
@@ -343,14 +358,24 @@ article th { background: var(--surface); }
     <ul class="nav-list" id="chapter-nav"></ul>
     <div class="nav-section">Repository</div>
     <ul class="nav-list">
-      <li><a href="https://github.com/hevangel/introduction_to_the_theory_of_computation" target="_blank" rel="noopener">GitHub Repository ↗</a></li>
+      <li><a href="https://github.com/reverse-distill-computer-textbooks/introduction_to_the_theory_of_computation" target="_blank" rel="noopener">GitHub Repository ↗</a></li>
     </ul>
   </aside>
   <main id="content"></main>
+  <section id="textbook" class="textbook" hidden>
+    <div class="textbook-toolbar">
+      <select id="edition"></select>
+      <button id="previous-page" type="button">Previous</button>
+      <output id="page-number"></output>
+      <button id="next-page" type="button">Next</button>
+    </div>
+    <p id="textbook-status" hidden></p>
+    <div class="textbook-viewport" id="textbook-viewport"><div id="textbook-sheet"></div></div>
+  </section>
 </div>
 
 <script>
-const REPO = "https://github.com/hevangel/introduction_to_the_theory_of_computation/blob/main";
+const REPO = "https://github.com/reverse-distill-computer-textbooks/introduction_to_the_theory_of_computation/blob/main";
 const CHAPTERS = [
   { id: "00", file: "docs/00-foundations.md", rust: "src/ch00.rs", py: "python/ch00.py", title: "Ch 0: Foundations", desc: "Sets, relations, equivalence classes, graphs, proof templates, diagonalization" },
   { id: "01", file: "docs/01-regular.md", rust: "src/ch01.rs", py: "python/ch01.py", title: "Ch 1: Regular Languages", desc: "DFA, ε-NFA, subset & product constructions, Thompson regex, pumping, Myhill–Nerode (2e)" },
@@ -384,6 +409,34 @@ function navigate(hash) {
   } else {
     location.hash = hash;
   }
+}
+
+// Same as slug() in scripts/textbook_map.py.
+const slug = t => t.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+let notesDoc = "", spy;
+
+// The textbook pane follows the last "##" heading above the middle of the upper screen.
+function followScroll() {
+  let current = "";
+  if (notesDoc) document.querySelectorAll("#md-body h2").forEach(h => {
+    if (h.getBoundingClientRect().top < innerHeight * 0.35) current = h.id;
+  });
+  window.textbook?.follow(notesDoc, current);
+}
+
+function listSections(ch) {
+  document.querySelectorAll(".sections").forEach(list => list.remove());
+  if (!ch) return;
+  const list = document.createElement("ul");
+  list.className = "sections nav-list";
+  document.querySelectorAll("#md-body h2").forEach(h => {
+    h.id = slug(h.textContent);
+    const a = document.createElement("a");
+    a.href = `#ch${ch.id}/${h.id}`;
+    a.textContent = h.textContent;
+    list.appendChild(document.createElement("li")).appendChild(a);
+  });
+  document.getElementById(`nav-ch-${ch.id}`).parentElement.appendChild(list);
 }
 
 function setActive(id) {
@@ -618,8 +671,9 @@ function renderMarkdownWithMath(md) {
   return html;
 }
 
-async function showChapter(chIdx, tab) {
+async function showChapter(chIdx, tab, section) {
   const ch = CHAPTERS[chIdx];
+  notesDoc = "";
   setActive(`nav-ch-${ch.id}`);
   const main = document.getElementById("content");
   main.classList.toggle("wide", tab === "compare");
@@ -652,8 +706,12 @@ async function showChapter(chIdx, tab) {
       const mdBody = document.getElementById("md-body");
       wireInternalLinks(mdBody, ch.id);
       highlightMarkdownCode(mdBody);
+      notesDoc = ch.id;
     }
+    listSections(tab === "notes" ? ch : null);
     window.scrollTo(0, 0);
+    if (section) document.getElementById(section)?.scrollIntoView();
+    followScroll();
   } catch (err) {
     main.innerHTML = `${renderChapterHeader(ch, tab)}<article><h1>${ch.title}</h1><p>Could not load content (${escapeHtml(err.message)}). <a href="${REPO}/${ch.file}" target="_blank" rel="noopener">View on GitHub ↗</a></p></article>`;
   }
@@ -684,18 +742,25 @@ async function showStandaloneDoc(path, title, navId) {
 
 function route() {
   const hash = location.hash.replace(/^#/, "");
-  const m = hash.match(/^ch(\d\d)(?:\/(notes|rust|python|compare))?$/);
+  const m = hash.match(/^ch(\d\d)(?:\/([a-z0-9-]+))?$/);
   if (m) {
     const idx = CHAPTERS.findIndex(c => c.id === m[1]);
-    if (idx >= 0) return showChapter(idx, m[2] || "notes");
+    if (idx >= 0) {
+      const tab = ["rust", "python", "compare"].includes(m[2]) ? m[2] : "notes";
+      return showChapter(idx, tab, tab === "notes" && m[2] !== "notes" ? m[2] : "");
+    }
   }
+  notesDoc = "";
+  listSections(null);
+  followScroll();
   if (hash === "docs/edition-map.md") return showStandaloneDoc("docs/edition-map.md", "Edition Map (1e–3e)", "nav-edition");
   if (hash === "review/edition-coverage.md") return showStandaloneDoc("review/edition-coverage.md", "Edition Coverage Audit", "nav-coverage");
   showHome();
 }
 
 window.addEventListener("hashchange", route);
-window.addEventListener("load", route);
+window.addEventListener("load", () => { route(); window.textbook?.init(); });
+window.addEventListener("scroll", () => { clearTimeout(spy); spy = setTimeout(followScroll, 250); }, { passive: true });
 </script>
 </body>
 </html>

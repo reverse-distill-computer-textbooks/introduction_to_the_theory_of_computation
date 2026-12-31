@@ -1,130 +1,188 @@
-# Chapter 0 — Introduction & Mathematical Foundations
+# Chapter 0 — Introduction and Mathematical Foundations
 
-**All three editions (1e, 2e, 3e).**  
-**Code:** [src/ch00.rs](../src/ch00.rs) (Rust) · [python/ch00.py](../python/ch00.py) (Python)
+**Editions:** 1st, 2nd and 3rd (§0.1–0.4 in all three). **Code:** [Rust](../src/ch00.rs) · [Python](../python/ch00.py)
 
-> **Why this chapter matters for your final exam:** Every theorem in this course is a mathematical statement about sets, strings, functions, graphs, and formal languages. Most lost exam points happen not because a student missed the automata idea, but because of sloppy set notation, an invalid induction base case, or a broken proof by contradiction.
+This course asks what a computer can do **at all**, and what it can do **in reasonable time and memory**. No amount of engineering, and no AI assistant, changes the answers: they are theorems. After this chapter you should be able to read a formal statement, say exactly what would disprove it, and choose a way to prove it. Those are also the skills you need to check a proof an AI wrote for you, which is often fluent and wrong.
 
----
+## 0.1 Automata, computability, and complexity
 
-## 0.1 Automata, Computability, and Complexity — The Big Picture
+The three parts of the course ask one question with increasingly generous or strict limits.
 
-Theory of Computation asks one central question: **What are the fundamental capabilities and limitations of computers?** Sipser divides the course into three parts:
-
-| Part | Chapters | Central Question | Typical Result |
+| Part | Chapters | Question | A result you will prove |
 |---|---|---|---|
-| **Automata & Languages** | 1–2 | What can simple restricted machines (finite memory, one stack) compute? | Regular languages (DFA/NFA/Regex) $\subsetneq$ Context-free languages (CFG/PDA). |
-| **Computability Theory** | 3–6 | What can *any* computer solve at all, given unlimited time and memory? | The Halting Problem ($HALT_{\text{TM}}$) and $A_{\text{TM}}$ are **undecidable**. |
-| **Complexity Theory** | 7–10 | Among decidable problems, which ones are *practically* solvable (polynomial time/space)? | $\text{L} \subseteq \text{NL} = \text{coNL} \subseteq \text{P} \subseteq \text{NP} \subseteq \text{PSPACE} \subseteq \text{EXPTIME}$. |
+| Automata | 1–2 | What can a machine do with very limited memory? | No finite automaton can match brackets. |
+| Computability | 3–6 | What can any program do, with unlimited time and memory? | No program decides whether another program halts. |
+| Complexity | 7–10 | What can be done with limited time or memory? | Thousands of search problems are equally hard. |
 
----
+**Why study limits?** Each limit saves you from a doomed design.
 
-## 0.2 Mathematical Notions and Terminology
+- A request to "validate nested JSON with a regular expression" is impossible (Chapter 1). Use a parser.
+- A request for "a linter that proves this function never loops" is impossible in general (Chapters 4–5). Ship a tool that answers *yes*, *no* or *don't know*.
+- A request for "the optimal shift schedule, fast, for any input" is probably impossible (Chapter 7). Ask for an approximation, or restrict the input.
 
-### Sets, Subsets, and Power Sets
-- A **set** is an unordered collection of distinct objects (no duplicates). Write $a \in A$ ("$a$ is an element of $A$"), $\emptyset$ for the empty set, and $|A|$ for cardinality.
-- **Subset:** $A \subseteq B$ means every element of $A$ is in $B$. **Proper subset:** $A \subsetneq B$ means $A \subseteq B$ and $A \neq B$.
-- **Set operations:**
-  - Union: $A \cup B = \{x \mid x \in A \text{ or } x \in B\}$
-  - Intersection: $A \cap B = \{x \mid x \in A \text{ and } x \in B\}$
-  - Difference: $A \setminus B = \{x \mid x \in A \text{ and } x \notin B\}$
-  - Complement (relative to universe $U$): $\overline{A} = U \setminus A$
-- **Power set:** $\mathcal{P}(A) = \{S \mid S \subseteq A\}$. If $|A| = n$, then $|\mathcal{P}(A)| = 2^n$.  
-  *Exam connection:* In Chapter 1, the subset construction converts an $n$-state NFA into a DFA with up to $2^n$ states — literally $\mathcal{P}(Q)$!  
-  *Code:* `power_set` in [ch00.rs](../src/ch00.rs) and [ch00.py](../python/ch00.py).
+**Why automata come first.** A theory needs a model that is precise enough to prove things about. "A computer" is too vague. An automaton is a mathematical object, so a statement such as "no machine of this kind does X" has a meaning.
 
-### Sequences, Tuples, and Cartesian Products
-- A **sequence** is an ordered list (duplicates allowed), written $(a_1, a_2, \dots, a_k)$ (a **$k$-tuple**).
-- **Cartesian product:** $A \times B = \{(a, b) \mid a \in A, b \in B\}$, with $|A \times B| = |A| \cdot |B|$.
-- $A^k = \underbrace{A \times A \times \dots \times A}_{k\text{ times}}$.
+**What the theory costs.** It speaks about worst cases and unbounded input sizes. A problem that is NP-hard may be easy on every input you will ever see, and an undecidable question may be answerable for your particular program. Use the theory to stop promising what cannot be promised, not to stop trying.
 
-### Functions and Relations
-- A **function** $f : D \to R$ maps each element of domain $D$ to **exactly one** element of range (codomain) $R$.
-  - **Injective (one-to-one):** $f(x) = f(y) \implies x = y$.
-  - **Surjective (onto):** $\forall y \in R, \exists x \in D$ such that $f(x) = y$.
-  - **Bijective (correspondence):** Both injective and surjective. Two sets have the same cardinality iff there is a bijection between them.
-- A **binary relation** $R$ on $A$ is a subset $R \subseteq A \times A$.
-- An **equivalence relation** $\sim$ on $A$ satisfies three axioms for all $x, y, z \in A$:
-  1. **Reflexive:** $x \sim x$
-  2. **Symmetric:** $x \sim y \implies y \sim x$
-  3. **Transitive:** $(x \sim y \land y \sim z) \implies x \sim z$
-  - *Key theorem:* Every equivalence relation partitions $A$ into disjoint **equivalence classes** $[x] = \{y \in A \mid y \sim x\}$.  
-  - *Exam connection:* The **Myhill–Nerode Theorem** (Chapter 1) is literally an equivalence relation on $\Sigma^*$!  
-  - *Code:* `is_equivalence_relation` and `equivalence_classes` in [ch00.rs](../src/ch00.rs) and [ch00.py](../python/ch00.py).
+## 0.2 Mathematical notions and terminology
 
-### Graphs and Trees
-- **Undirected graph** $G = (V, E)$: vertices $V$ and unordered edges $E \subseteq \{\{u, v\} \mid u, v \in V\}$.
-- **Directed graph (digraph)** $G = (V, E)$: ordered pairs $(u, v) \in V \times V$.
-- **Degree** of $v$: number of incident edges. **Handshaking Lemma:** $\sum_{v \in V} \deg(v) = 2|E|$ (hence every graph has an even number of odd-degree vertices).
-- **Path** from $u$ to $v$: sequence of vertices connected by edges. A **simple path** repeats no vertices. A **cycle** is a path starting and ending at the same vertex.
-- **Tree:** a connected, acyclic undirected graph ($|E| = |V| - 1$).  
-  *Code:* `reachable` (BFS) and `has_cycle` (3-color DFS) in [ch00.rs](../src/ch00.rs) and [ch00.py](../python/ch00.py).
+### Sets, sequences and tuples
 
-### Strings and Formal Languages (Crucial Notation!)
-- **Alphabet** $\Sigma$: a **finite, nonempty** set of symbols (e.g., $\Sigma = \{0, 1\}$).
-- **String (word)** $w$ over $\Sigma$: a finite sequence of symbols from $\Sigma$.
-  - Length $|w|$: number of symbols in $w$.
-  - **Empty string** $\varepsilon$: the unique string of length $0$. (**Never** confuse $\varepsilon$ with $\emptyset$! $\{\varepsilon\}$ has size 1; $\emptyset$ has size 0.)
-  - **Reverse** $w^{\mathcal{R}}$: symbols of $w$ in reverse order.
-  - **Concatenation** $xy$: string $x$ followed by $y$, with $x\varepsilon = \varepsilon x = x$.
-  - **Power** $w^k$: $w$ concatenated $k$ times ($w^0 = \varepsilon$).
-  - **Kleene star** $\Sigma^*$: the set of *all* finite strings over $\Sigma$ (including $\varepsilon$). Note $\Sigma^*$ is **countably infinite**!
-  - **Shortlex (string) order:** order strings by length first, then lexicographically: $\varepsilon, 0, 1, 00, 01, 10, 11, \dots$
-- **Language** $L$: **any subset** $L \subseteq \Sigma^*$.
-  - A language can be finite, countably infinite, empty ($\emptyset$), or $\{\varepsilon\}$.
-  - The set of *all* languages over $\Sigma$ is $\mathcal{P}(\Sigma^*)$, which is **uncountable**! (This is why uncomputable languages must exist in Chapter 4.)
+A **set** ignores order and repetition; a **sequence** keeps both. A sequence of length $k$ is a **$k$-tuple**. Every machine in this course is defined as a tuple, because order gives each component a fixed role.
 
-### Boolean Logic
-- Operations: $\neg$ (NOT), $\land$ (AND), $\lor$ (OR), $\oplus$ (XOR), $\to$ (implication: $P \to Q \equiv \neg P \lor Q$), $\leftrightarrow$ (iff).
-- **De Morgan's Laws:** $\neg(P \land Q) \equiv \neg P \lor \neg Q$ and $\neg(P \lor Q) \equiv \neg P \land \neg Q$.
-- **Distributive Laws:** $P \land (Q \lor R) \equiv (P \land Q) \lor (P \land R)$ and $P \lor (Q \land R) \equiv (P \lor Q) \land (P \lor R)$.
-- **Contrapositive:** $(P \to Q) \equiv (\neg Q \to \neg P)$. (**Never** confuse with the converse $Q \to P$!)
+- $A \subseteq B$: every element of $A$ is in $B$. $A \subsetneq B$ (proper subset): in addition $A \ne B$.
+- Union $A \cup B$, intersection $A \cap B$, difference $A - B$, complement $\overline{A}$ (always relative to some universe, so state it).
+- **Power set** $\mathcal{P}(A)$: all subsets of $A$. If $|A| = n$ then $|\mathcal{P}(A)| = 2^n$, since each element is independently in or out.
+- **Cartesian product** $A \times B$: all ordered pairs, $|A|\cdot|B|$ of them.
 
----
+These two sizes matter later. Running two automata side by side uses $Q_1 \times Q_2$. Removing nondeterminism uses $\mathcal{P}(Q)$, which is why it can blow up exponentially.
 
-## 0.3–0.4 Definitions, Theorems, and Proof Techniques
+**To prove two sets equal, prove both inclusions.** Most incomplete exam answers prove one.
 
-Every proof on a Theory of Computation final exam uses one of five templates:
+### Functions and relations
 
-### 1. Proof by Construction
-To prove "there exists an object with property $P$" (e.g., "the class of regular languages is closed under union"), explicitly **construct** the object (e.g., the product DFA) and **prove** it satisfies property $P$.
+$f : D \to R$ assigns exactly one element of the range set $R$ to every element of the domain $D$. It is **one-to-one** if different inputs give different outputs, **onto** if every element of $R$ is hit, and a **correspondence** (bijection) if both. Correspondences are how Chapter 4 compares infinite sizes.
 
-### 2. Proof by Contradiction
-Assume the statement is **false** ($\neg P$), derive a logical impossibility (e.g., $1 = 0$, or a machine both accepts and rejects the same input), and conclude $P$ must be true.
-- *Classic example:* $\sqrt{2}$ is irrational. Suppose $\sqrt{2} = m/n$ in lowest terms ($\gcd(m,n)=1$). Then $2n^2 = m^2 \implies m$ is even ($m=2k$) $\implies 2n^2 = 4k^2 \implies n^2 = 2k^2 \implies n$ is even. Contradiction!
-- *Where it appears on finals:* Pumping Lemma proofs (Ch 1 & 2), undecidability via diagonalization (Ch 4), and reductions (Ch 5).
+A **relation** is a set of tuples; a function is a special binary relation. An **equivalence relation** is reflexive, symmetric and transitive. Why care: it cuts a set into disjoint **classes** of things you may treat as identical. Chapter 1's smallest automaton has one state per class of strings.
 
-### 3. Proof by Mathematical Induction
-To prove $P(n)$ holds for all integers $n \ge n_0$:
-1. **Base case:** Prove $P(n_0)$ directly.
-2. **Induction hypothesis (IH):** Assume $P(k)$ holds for an arbitrary $k \ge n_0$ (or for **strong induction**, assume $P(j)$ holds for all $n_0 \le j \le k$).
-3. **Inductive step:** Prove $P(k + 1)$ using the IH.
-- *Where it appears on finals:* Correctness of DFA state invariants, NFA $\equiv$ DFA, CFG derivation length, and structural induction on regexes/parse trees.
+A relation that fails one property can fool you. "Differs by at most 1" on integers is reflexive and symmetric but not transitive: $0 \sim 1 \sim 2$, yet not $0 \sim 2$. It defines no classes.
 
-### 4. Pigeonhole Principle
-If $n + 1$ pigeons are placed into $n$ holes, at least one hole contains $\ge 2$ pigeons.
-- *Where it appears on finals:* The **entire proof** of the Regular Pumping Lemma (a DFA with $p$ states processing a string of length $\ge p$ visits $p+1$ states, so some state repeats!).
+### Graphs
 
-### 5. Diagonalization (Preview of Ch 4)
-Given a list $s_0, s_1, \dots, s_{n-1}$ of $n$-bit strings, construct $d$ by flipping the $i$-th bit of $s_i$: $d[i] = 1 - s_i[i]$. Then $d$ differs from every $s_i$ at position $i$, so $d$ is guaranteed not to be in the list.
-- *Code:* `cantor_diagonal_bitstring` in [ch00.rs](../src/ch00.rs) and [ch00.py](../python/ch00.py).
+A graph is a set of nodes and a set of edges. In a **directed** graph edges are ordered pairs. A **path** follows edges; it is **simple** if no node repeats; a **cycle** returns to its start. A **tree** is connected with no cycle. A directed graph is **strongly connected** if every node reaches every other.
 
----
+Automata are directed graphs with labels, and many decision procedures in Chapters 4 and 8 are just reachability:
 
-## Common Final Exam Pitfalls
+```python
+def reachable(edges, start):
+    seen, frontier = {start}, [start]
+    while frontier:
+        node = frontier.pop()
+        for nxt in edges.get(node, []):
+            if nxt not in seen:
+                seen.add(nxt)
+                frontier.append(nxt)
+    return seen
 
-1. **Confusing $\emptyset$ and $\{\varepsilon\}$:** $\emptyset \cdot L = \emptyset$, whereas $\{\varepsilon\} \cdot L = L$. Also $\emptyset^* = \{\varepsilon\}$ (zero copies of anything gives $\varepsilon$!).
-2. **Proving "only one direction" of an iff ($\iff$):** Whenever a theorem says "$A$ iff $B$" (e.g., "$L(M) = L$"), you must prove **both** $w \in L \implies M \text{ accepts } w$ AND $M \text{ accepts } w \implies w \in L$.
-3. **Forgetting the induction base case** or applying the induction hypothesis to $k+1$ instead of $k$.
-4. **Assuming a finite set of test cases is a proof:** Code tests check finite instances; proofs quantify over *all* strings in $\Sigma^*$.
+edges = {1: [2], 2: [3], 4: [1]}
+assert reachable(edges, 1) == {1, 2, 3}      # 4 points into the component but is not reached
+assert reachable(edges, 4) == {1, 2, 3, 4}
+```
 
----
+### Strings and languages
 
-## Practice Exam Questions (with Solution Outlines)
+An **alphabet** $\Sigma$ is a finite nonempty set of symbols. A **string** is a finite sequence of them. $|w|$ is its length, $w^{\mathcal{R}}$ its reverse, $xy$ concatenation, $w^k$ repetition. $\varepsilon$ is the string of length 0. A **language** is any set of strings.
 
-1. **Q:** Prove that for any finite alphabet $\Sigma$, $\Sigma^*$ is countably infinite, whereas the set of all languages over $\Sigma$ is uncountable.  
-   *Outline:* List $\Sigma^*$ in shortlex order (bijection with $\mathbb{N}$). For languages, represent each language $L \subseteq \Sigma^*$ by its infinite characteristic bitstring $\chi_L$ indexed by shortlex order; apply Cantor's diagonalization to any purported enumeration.
-2. **Q:** Let $R$ be the relation on $\mathbb{Z}$ defined by $a \sim b \iff a \equiv b \pmod 3$. Prove $R$ is an equivalence relation and list its equivalence classes.  
-   *Outline:* Reflexive ($3 \mid 0$), symmetric ($3 \mid (a-b) \implies 3 \mid (b-a)$), transitive ($3 \mid (a-b)$ and $3 \mid (b-c) \implies 3 \mid (a-c)$). Classes: $[0], [1], [2]$.
-3. **Q:** Prove by induction that a full binary tree with $k$ leaves has $2k - 1$ total nodes.  
-   *Outline:* Base $k=1$: single root leaf ($2(1)-1=1$). Step: removing two sibling leaves turns their parent into a leaf, reducing leaves by 1 and nodes by 2; by IH the smaller tree has $2(k-1)-1$ nodes, so the original has $2(k-1)-1+2 = 2k-1$.
+**Why languages?** Every yes/no problem becomes one: "is this graph connected?" becomes the set of encodings of connected graphs. One kind of object covers every problem, so theorems apply to all of them. $\langle G \rangle$ means "the encoding of $G$ as a string".
+
+Keep these apart; confusing them breaks proofs.
+
+| Object | What it is | Size |
+|---|---|---|
+| $\varepsilon$ | a string | length 0 |
+| $\emptyset$ | a language with no strings | 0 strings |
+| $\{\varepsilon\}$ | a language with one string | 1 string |
+
+So $\emptyset \circ A = \emptyset$ but $\{\varepsilon\} \circ A = A$, and $\emptyset^* = \{\varepsilon\}$.
+
+**Shortlex order** lists shorter strings first, then alphabetically: $\varepsilon, 0, 1, 00, 01, \dots$ Plain alphabetical order would list $0, 00, 000, \dots$ forever and never reach $1$. The difference decides whether an enumeration proof works.
+
+### Boolean logic and quantifiers
+
+$\land, \lor, \neg$, exclusive or $\oplus$, equivalence $\leftrightarrow$, and implication $P \to Q$, which is false only when $P$ is true and $Q$ false.
+
+- **Contrapositive** $\neg Q \to \neg P$ is equivalent to $P \to Q$. The **converse** $Q \to P$ is not.
+- De Morgan: $\neg(P \land Q) = \neg P \lor \neg Q$.
+- **Negating quantifiers:** $\neg \forall x\, P$ is $\exists x\, \neg P$, and $\neg \exists x\, P$ is $\forall x\, \neg P$. Push the negation inward one quantifier at a time.
+- Order matters: $\forall x\, \exists y\, (y > x)$ is true over the integers; $\exists y\, \forall x\, (y > x)$ is false.
+
+The pumping lemma in Chapters 1 and 2 has four alternating quantifiers. Students who cannot negate it cannot use it.
+
+## 0.3 Definitions, theorems, and proofs
+
+A **definition** fixes a meaning. A **theorem** is a statement proven true. A **lemma** is a helper theorem; a **corollary** follows quickly from a theorem.
+
+**Why proofs, when you can test?** A test checks finitely many inputs. Claims here are about all strings, or all programs. "I ran the automaton on a thousand strings" says nothing about string 1001, and a claim of impossibility cannot be tested at all.
+
+A workable routine for finding a proof:
+
+1. Restate the claim with its quantifiers. What is given, what must be shown?
+2. Try the smallest cases by hand. Look for the reason they work.
+3. For "if and only if", plan two separate proofs.
+4. State the idea in one sentence before writing details.
+5. Reread looking for the step that uses something you have not shown.
+
+## 0.4 Types of proof
+
+### Proof by construction
+
+To show something exists, build it, then **prove the thing you built works**. The second part is the one that gets skipped. A theorem such as "a $k$-regular graph exists for every even $n > k \ge 2$" is proved by saying which edges to add and then counting degrees.
+
+### Proof by contradiction
+
+Assume the claim is false and derive an impossibility. Use it when the claim is negative ("there is no ..."), because the assumption hands you an object to work with.
+
+Claim: $\sqrt{2}$ is irrational. Suppose $\sqrt2 = m/n$ in lowest terms. Then $m^2 = 2n^2$, so $m$ is even, say $m = 2k$. Then $4k^2 = 2n^2$, so $n^2 = 2k^2$ and $n$ is even. Both even contradicts "lowest terms".
+
+### Proof by induction
+
+To show $P(k)$ for all $k \ge b$: prove the **basis** $P(b)$, then the **step** $P(k) \to P(k+1)$, where $P(k)$ is the **induction hypothesis**.
+
+Claim: a full binary tree (every node has 0 or 2 children) with $k$ leaves has $2k-1$ nodes. Basis $k=1$: one node. Step: take a tree with $k+1$ leaves. A deepest internal node has two leaf children; delete them. The parent becomes a leaf, so the smaller tree has $k$ leaves and, by the hypothesis, $2k-1$ nodes. The original had two more: $2k+1 = 2(k+1)-1$.
+
+Note the direction: start from the **large** object and shrink it. Starting from a small tree and growing it risks missing shapes you never produce.
+
+A broken induction shows why both halves matter. "All horses in any group of $h$ have the same colour: remove one horse, the rest match; remove a different one, the rest match; so all match." The step needs the two smaller groups to overlap, which fails going from 1 to 2. One link missing sinks the whole chain.
+
+### Choosing a method
+
+| The claim looks like | Try first |
+|---|---|
+| "there exists", "closed under" | construction |
+| "there is no", "cannot" | contradiction (later: pumping, diagonalization, reduction) |
+| "for every $n$", "for every string" | induction on length or size |
+| "some two must be equal" | pigeonhole principle |
+
+**Pigeonhole principle:** put $n+1$ items into $n$ boxes and some box holds two. It is the entire engine of both pumping lemmas.
+
+A fifth tool, **diagonalization**, builds an object that differs from every item of a list in at least one place:
+
+```python
+def diagonal(rows):
+    """A bit string that differs from row i at position i."""
+    return "".join("1" if row[i] == "0" else "0" for i, row in enumerate(rows))
+
+rows = ["010", "111", "001"]
+assert diagonal(rows) == "100"
+assert diagonal(rows) not in rows
+```
+
+On a finite list this is a curiosity. On an infinite list it is the proof that some problems have no algorithm (Chapter 4).
+
+### Experiments to run with your AI
+
+Predict the answer before you ask.
+
+1. *"Write a function that checks whether a relation is an equivalence relation. Then give me three small relations, each failing exactly one property."* Predict which property is hardest to violate alone on a two-element set.
+2. *"Here is my induction proof that every graph with $n$ nodes and $n-1$ edges is a tree: [write one]. Find the flaw."* The statement is false. See whether the AI says so, or politely repairs the proof of a false claim.
+3. *"List the first 20 strings over {0,1} in shortlex order and in dictionary order."* Predict where `1` appears in each.
+4. *"Negate: for every $p$ there is a string $s$ such that for every split of $s$ there is an $i$ that ..."* Do it yourself first; this is the shape of Chapter 1's hardest argument.
+
+## Exam practice and answers
+
+**1. Is $\{\emptyset\}$ empty? What is $\mathcal{P}(\emptyset)$?**
+No: it has one element, the empty set. $\mathcal{P}(\emptyset) = \{\emptyset\}$, size $2^0 = 1$.
+
+**2. Negate: "every DFA with a loop accepts infinitely many strings." Is the statement true?**
+Negation: there is a DFA with a loop that accepts only finitely many strings. The negation is true: a loop from which no accept state is reachable adds nothing. So the original is false.
+
+**3. Prove $\Sigma^*$ is countable for $\Sigma = \{0,1\}$.**
+List strings in shortlex order. There are $2^n$ of length $n$, finitely many, so every string appears at a finite position. Position in the list is a correspondence with the natural numbers. Dictionary order would not work.
+
+**4. Prove that a graph with at least two nodes has two nodes of equal degree.**
+Degrees lie in $0 \dots n-1$, which is $n$ values for $n$ nodes. But 0 and $n-1$ cannot both occur: a node joined to everyone leaves no node isolated. So at most $n-1$ distinct values are available for $n$ nodes; by pigeonhole two agree.
+
+**5. Why is "the program passed all my tests" not a proof of correctness?**
+It establishes "for these inputs", while correctness says "for all inputs". One counterexample would refute it, but no finite set of successes proves it.
+
+**Questions to ask when reviewing an AI-written proof:** Which quantifier does this step handle? Did it prove both directions? Does the induction basis match where the step starts working? Where exactly is each assumption used?

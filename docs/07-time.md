@@ -1,118 +1,211 @@
-# Chapter 7 — Time Complexity (P, NP, and NP-Completeness)
+# Chapter 7 — Time Complexity
 
-**All three editions (1e, 2e, 3e; 2e renames §7.5 to *Additional NP-complete Problems*, same core content).**  
-**Code:** [src/ch07.rs](../src/ch07.rs) (Rust) · [python/ch07.py](../python/ch07.py) (Python)
+**Editions:** §7.1–7.5 in all three. Theorem numbers are the 3rd edition's. **Code:** [Rust](../src/ch07.rs) · [Python](../python/ch07.py)
 
-> **Big Picture:** Even if a problem is decidable, an algorithm taking $2^n$ steps is useless for $n = 100$. Chapter 7 classifies decidable problems by **worst-case running time**, introduces the two most famous classes in computer science (**P** and **NP**), proves the **Cook–Levin Theorem** ($SAT$ is NP-complete), and builds a web of polynomial-time reductions across graph, logic, and number problems.
+Decidable is not enough: an algorithm needing $2^n$ steps is useless at $n = 100$. This chapter sorts problems by running time and identifies a huge family, the **NP-complete** problems, that stand or fall together. After this chapter you should be able to recognize such a problem, prove it, and decide what to do instead of looking for a fast exact algorithm.
 
----
+## 7.1 Measuring complexity
 
-## 7.1 Measuring Complexity
+### Worst case, as a function of input length
 
-- **Time complexity** $f(n)$ of a decider $M$: the maximum number of steps $M$ takes on any input of length $n$.
-- **Asymptotic notation:**
-  - $f(n) = O(g(n))$: $\exists c > 0, n_0$ such that $f(n) \le c \cdot g(n)$ for all $n \ge n_0$.
-  - $f(n) = o(g(n))$: $\lim_{n \to \infty} f(n)/g(n) = 0$ (strictly smaller order).
-- **Time complexity class:** $\text{TIME}(t(n)) = \{L \mid L \text{ is decided by a } O(t(n))\text{-time deterministic single-tape TM}\}$.
-- **Model-dependence vs. Polynomial Robustness:**
-  - Theorem 7.8: Every $t(n)$-time **multitape** TM has an equivalent **$O(t(n)^2)$-time** single-tape TM.
-  - Theorem 7.11: Every $t(n)$-time **nondeterministic** single-tape TM has an equivalent **$2^{O(t(n))}$-time** deterministic single-tape TM.
-  - Because deterministic models differ by at most a **polynomial** factor, the class **P** is **model-independent**!
+$f(n)$ is the maximum number of steps over all inputs of length $n$. **Why worst case:** it is a guarantee, and it needs no assumption about which inputs occur. The price is that it may describe inputs you never see.
 
----
+- $f = O(g)$: $f(n) \le c\,g(n)$ for all $n \ge n_0$. An upper bound up to constants.
+- $f = o(g)$: $f(n)/g(n) \to 0$. Strictly slower.
 
-## 7.2 The Class P
+$5n^3 + 2n^2 = O(n^3)$; $n \log n = o(n^2)$; $2^{O(n)}$ is not the same as $O(2^n)$, since $2^{3n} = 8^n$.
 
-$$\text{P} = \bigcup_{k \ge 1} \text{TIME}(n^k)$$
-**Intuition:** Problems **solvable** in polynomial time on a deterministic computer.
+$TIME(t(n))$ is the class of languages decided in $O(t(n))$ time by a deterministic single-tape TM.
 
-### Classic Problems in P (Know These for Exams!)
-1. **$PATH = \{\langle G, s, t \rangle \mid G \text{ has a directed path from } s \text{ to } t\}$:** BFS/DFS in $O(|V| + |E|)$.
-2. **$RELPRIME = \{\langle x, y \rangle \mid \gcd(x, y) = 1\}$:** Euclidean algorithm in $O(\log(\max(x, y)))$ — **Crucial:** input size is $\log x + \log y$ (binary encoding), NOT $x + y$! Trial division takes $O(\sqrt{x}) = O(2^{n/2})$ (**exponential** in input length!).
-3. **Every CFL is in P (Theorem 7.16):** Convert fixed CFG $G$ to CNF and run **CYK** in $O(n^3)$ time!
-4. **$2\text{SAT} \in \text{P}$:** Build the **implication graph** (each clause $(a \lor b)$ adds edges $\neg a \to b$ and $\neg b \to a$), find Strongly Connected Components (Tarjan's algorithm) in $O(|V| + |E|)$ time; satisfiable iff no variable $x$ shares an SCC with $\neg x$!  
-   *Code:* `two_sat_solve` in [ch07.rs](../src/ch07.rs) and [ch07.py](../python/ch07.py).
+### The model matters, a little
 
----
+For $\{0^k1^k\}$, crossing off one pair per pass costs $O(n^2)$. Crossing off every second 0 and 1 per pass costs $O(n\log n)$. A two-tape machine does it in $O(n)$. A single tape cannot do better than $n \log n$ here: anything in $o(n\log n)$ is regular.
 
-## 7.3 The Class NP
+| Simulation | Cost |
+|---|---|
+| multitape → single tape (Thm 7.8) | $t(n) \to O(t(n)^2)$ |
+| nondeterministic → deterministic (7.11) | $t(n) \to 2^{O(t(n))}$ |
 
-### Two Equivalent Definitions of NP (Theorem 7.20 — KNOW BOTH!)
-1. **Verifier Definition (Def 7.18):** $A \in \text{NP}$ iff there exists a **polynomial-time deterministic verifier** $V$ such that:
-   $$A = \{w \mid \exists c \text{ with } |c| \le \text{poly}(|w|) \text{ such that } V \text{ accepts } \langle w, c \rangle\}$$
-   Here $c$ is a **certificate (witness)** — a short proof of membership!
-2. **Nondeterministic TM Definition:** $\text{NP} = \bigcup_{k \ge 1} \text{NTIME}(n^k)$ — languages decided in polynomial time by a **nondeterministic TM** (guess certificate $c$ in poly time, then run deterministic verifier $V$!).
+The **running time of a nondeterministic decider** is the length of its longest branch.
 
-**Examples of NP verifiers (implemented in code!):**
-- **$CLIQUE$:** Certificate = set of $k$ vertices; verify all $\binom{k}{2}$ edges exist (`verifies_clique`).
-- **$VERTEX\text{-}COVER$:** Certificate = set of $k$ vertices; verify every edge has an endpoint in the set (`verifies_vertex_cover`).
-- **$HAMPATH$:** Certificate = permutation of $n$ vertices starting at $s$ and ending at $t$; verify all consecutive edges exist (`verifies_hampath`).
-- **$SUBSET\text{-}SUM$:** Certificate = subset of numbers; verify sum equals $t$.
-  - **HUGE EXAM TRAP:** Why doesn't our $O(n \cdot t)$ DP (`subset_sum_nonnegative`) prove $\text{P} = \text{NP}$? Because the input is encoded in **binary** (length $L \approx \log_2 t$), so $t \approx 2^L$! Thus $O(n \cdot t)$ is **pseudo-polynomial** (exponential in input bit-length $L$)!
+Reasonable deterministic models differ **polynomially**; nondeterminism appears to differ **exponentially**. That gap defines the chapter.
 
-### $\text{P}$ vs. $\text{NP}$ and $\text{coNP}$
-- Clearly $\text{P} \subseteq \text{NP}$ (ignore certificate, run P decider) and $\text{P} \subseteq \text{coNP}$ ($\text{coNP} = \{\overline{A} \mid A \in \text{NP}\}$).
-- Open Millennium Prize questions: Is $\text{P} = \text{NP}$? Is $\text{NP} = \text{coNP}$? (If $\text{P} = \text{NP}$, then $\text{NP} = \text{coNP}$ since P is closed under complement.)
+## 7.2 The class P
 
----
+$$P = \bigcup_k TIME(n^k)$$
 
-## 7.4 NP-Completeness & The Cook–Levin Theorem
+**Why polynomial?** It is the same in every reasonable deterministic model, closed under composing algorithms, and in practice separates structured solutions from brute-force search. An $n^{100}$ algorithm would not be practical, but such cases are rare.
 
-### Polynomial-Time Mapping Reducibility ($\le_P$)
-$A \le_P B$ if there is a **polynomial-time computable** function $f : \Sigma^* \to \Sigma^*$ such that $w \in A \iff f(w) \in B$.
-- **Theorem 7.31:** If $A \le_P B$ and $B \in \text{P}$, then $A \in \text{P}$.
+**Encoding matters.** Numbers must be written in binary (or any base ≥ 2), never unary.
 
-### Definition of NP-Complete (Def 7.34)
-A language $B$ is **NP-complete** if:
-1. **$B \in \text{NP}$** (don't forget this step on exams — show a polynomial-time verifier!), AND
-2. **$B$ is NP-hard:** every $A \in \text{NP}$ satisfies $A \le_P B$ (in practice, prove $C \le_P B$ for some *already known* NP-complete problem $C$, by transitivity of $\le_P$!).
+- $PATH$: breadth-first search, polynomial (7.14).
+- $RELPRIME$ (7.15): Euclid's algorithm takes $O(\log x)$ rounds. Trying all divisors up to $x$ is **exponential** in the number of digits.
+- **Every CFL is in P** (7.16): the CYK dynamic program, $O(n^3)$. Trying all derivations would be exponential. Storing subproblem answers is what makes it polynomial.
 
-### Theorem 7.37 (Cook–Levin Theorem): $SAT$ and $3SAT$ are NP-Complete!
-**Proof Blueprint (Tableau Method — Understand the 4 Constraints!):**
-Given any $A \in \text{NP}$ decided by NTM $N$ in $n^k$ steps, build a CNF formula $\phi$ simulating an $n^k \times n^k$ **tableau** (grid of cells, where row $i$ is configuration $C_i$ of $N$ on $w$). Boolean variable $x_{i, j, s}$ means "cell $(i, j)$ holds symbol $s$".
-$$\phi = \phi_{\text{cell}} \land \phi_{\text{start}} \land \phi_{\text{move}} \land \phi_{\text{accept}}$$
-1. **$\phi_{\text{cell}}$:** Every cell $(i, j)$ contains **at least one** and **at most one** symbol.
-2. **$\phi_{\text{start}}$:** Row 1 equals the start configuration $\# q_0 w_1 \dots w_n \sqcup \dots \sqcup \#$.
-3. **$\phi_{\text{move}}$:** Every $2 \times 3$ window of adjacent cells across rows $i$ and $i+1$ is **legal** according to $\delta$ of $N$! (Why $2 \times 3$? A tape head moves at most 1 cell left or right per step, so legality is completely local!)
-4. **$\phi_{\text{accept}}$:** At least one cell in the tableau contains $q_{\text{accept}}$.
-- Total size of $\phi$ is $O(n^{2k})$ (polynomial!), and $\phi$ is satisfiable $\iff N$ accepts $w$.
-- Converting arbitrary CNF clauses to 3-literal clauses (splitting $(a \lor b \lor c \lor d)$ into $(a \lor b \lor z) \land (\neg z \lor c \lor d)$) gives **$3SAT$ is NP-complete**!
+```python
+def gcd_steps(x, y):
+    steps = 0
+    while y:
+        x, y = y, x % y
+        steps += 1
+    return x, steps
 
----
-
-## 7.5 Additional NP-Complete Problems (The Classic Reduction Web!)
-
-Memorize this reduction tree — almost every final exam asks you to reproduce or adapt one of these!
-
-```text
-SAT ──► 3SAT ──┬──► CLIQUE ──► VERTEX-COVER
-               ├──► HAMPATH ──► UHAMPATH
-               └──► SUBSET-SUM
+g, steps = gcd_steps(10**30 + 57, 10**29 + 31)
+assert steps < 200          # trial division would need about 10**29 tries
 ```
 
-1. **$3SAT \le_P CLIQUE$ (Thm 7.32):**  
-   Each of the $k$ clauses becomes a group of 3 vertices (one per literal). Connect every pair of vertices in **different** groups EXCEPT contradictory literals ($x_i$ and $\neg x_i$).  
-   $\phi$ is satisfiable $\iff G$ has a $k$-clique!  
-   *Code:* `three_sat_to_clique` in [ch05.rs](../src/ch05.rs) and [ch05.py](../python/ch05.py).
-2. **$CLIQUE \le_P VERTEX\text{-}COVER$ (via Complement Graph):**  
-   $S$ is a $k$-clique in $G$ $\iff$ $S$ is an independent set of size $k$ in $\overline{G}$ $\iff$ $V \setminus S$ is a **vertex cover of size $|V| - k$ in $\overline{G}$**!  
-   *Code:* `clique_to_vertex_cover` in [ch07.rs](../src/ch07.rs) and [ch07.py](../python/ch07.py).
-3. **$3SAT \le_P SUBSET\text{-}SUM$ (Thm 7.56):**  
-   Create a table of base-10 integers with $l$ variable columns and $k$ clause columns (no carries because each column sums to $\le 6 < 10$!).
-   - For each variable $x_i$, add $y_i$ (1 in col $i$, and 1 in each clause col where $x_i$ appears) and $z_i$ (1 in col $i$, and 1 in each clause col where $\neg x_i$ appears).
-   - For each clause $c_j$, add two slack numbers $g_j = h_j = 1$ in col $c_j$.
-   - Target $t$: `1` in every variable column (forces picking *either* $y_i$ or $z_i$, never both!) and `3` in every clause column (achievable using slack $\in \{0, 1, 2\}$ iff at least 1 true literal hits $c_j$!).  
-   *Code:* `three_sat_to_subset_sum` in [ch07.rs](../src/ch07.rs) and [ch07.py](../python/ch07.py).
-4. **$3SAT \le_P HAMPATH$ (Thm 7.46):**  
-   Build a diamond chain gadget for each variable $x_i$ (traverse left-to-right = True, right-to-left = False) and a clause node $c_j$ that can be detoured into iff a literal in $c_j$ is traversed in the satisfying direction.
+## 7.3 The class NP
 
----
+### Easy to check, apparently hard to find
 
-## Practice Exam Questions (with Solution Outlines)
+A Hamiltonian path (visiting every node once) is hard to find but trivial to check. A **verifier** for $A$ is an algorithm $V$ with $A = \{w : V$ accepts $\langle w, c\rangle$ for some $c\}$. $c$ is a **certificate**. **NP** is the class with polynomial-time verifiers (time measured in $|w|$, so $c$ is polynomially long).
 
-1. **Q:** Prove $INDEPENDENT\text{-}SET = \{\langle G, k \rangle \mid G \text{ has } k \text{ pairwise non-adjacent vertices}\}$ is NP-complete.  
-   *Outline:* (1) In NP: certificate = $k$ vertices; check no edge between any pair in $O(k^2)$ time. (2) NP-hard: reduce $CLIQUE \le_P INDEPENDENT\text{-}SET$ via $f(\langle G, k \rangle) = \langle \overline{G}, k \rangle$ (poly time).
-2. **Q:** Why does the reduction $3SAT \le_P 2SAT$ fail?  
-   *Outline:* Because $2SAT \in \text{P}$ (solvable via Tarjan's SCC on the implication graph), so if $3SAT \le_P 2SAT$ existed, it would prove $\text{P} = \text{NP}$!
-3. **Q:** Suppose you prove $A \le_P B$ where $B$ is NP-complete. Does that prove $A$ is NP-complete?  
-   *Outline:* **NO!** That only proves $A \in \text{NP}$ (if $B \in \text{NP}$). To prove $A$ is NP-hard, you must reduce **FROM** an NP-complete problem **TO** $A$: $B \le_P A$!
+**Theorem 7.20:** NP is also the languages decided by polynomial-time **nondeterministic** TMs. Verifier → NTM: guess $c$, then check. NTM → verifier: $c$ is the list of choices of an accepting branch.
+
+```python
+def verify_hampath(edges, s, t, path, n):
+    return (len(path) == n and len(set(path)) == n and path[0] == s and path[-1] == t
+            and all((a, b) in edges for a, b in zip(path, path[1:])))
+
+edges = {(1, 2), (2, 3), (3, 4), (1, 3)}
+assert verify_hampath(edges, 1, 4, [1, 2, 3, 4], 4)
+assert not verify_hampath(edges, 1, 4, [1, 3, 4], 4)
+```
+
+Also in NP: **CLIQUE** (certificate: the $k$ nodes) and **SUBSET-SUM** (the chosen numbers).
+
+### P, NP and coNP
+
+$P \subseteq NP$. **coNP** holds complements of NP languages: "there is **no** clique" has no obvious short certificate. You cannot just flip a nondeterministic machine's answer: "some branch rejects" is not "all branches reject".
+
+Whether $P = NP$, and whether $NP = coNP$, are **open**. $P = NP$ would imply $NP = coNP$. All we know in general is $NP \subseteq EXPTIME$, by trying every certificate.
+
+## 7.4 NP-completeness
+
+### Polynomial-time reductions
+
+$A \le_P B$: a **polynomial-time** computable $f$ with $w \in A \iff f(w) \in B$. Then $B \in P$ implies $A \in P$ (7.31). Reductions compose.
+
+$B$ is **NP-complete** (7.34) if (1) $B \in NP$ and (2) every $A \in NP$ reduces to $B$. So **one** polynomial algorithm for any NP-complete problem gives $P = NP$ (7.35).
+
+To prove a new $C$ complete: show $C \in NP$, and reduce a **known** complete problem **to** $C$ (7.36).
+
+### SAT and the first reduction
+
+A Boolean formula is **satisfiable** if some assignment makes it true. **3cnf** is an AND of clauses, each an OR of three literals.
+
+**3SAT → CLIQUE (7.32).** For $k$ clauses make $k$ groups of three nodes, one per literal. Join two nodes unless they are in the same group or are contradictory ($x$ and $\overline{x}$). A $k$-clique picks one true literal per clause consistently, and conversely.
+
+```python
+from itertools import combinations, product
+
+def has_clique(clauses):
+    nodes = [(i, lit) for i, clause in enumerate(clauses) for lit in clause]
+    ok = lambda a, b: a[0] != b[0] and a[1] != -b[1]
+    return any(all(ok(a, b) for a, b in combinations(group, 2))
+               for group in combinations(nodes, len(clauses)))
+
+def satisfiable(clauses):
+    n = max(abs(l) for c in clauses for l in c)
+    return any(all(any(bits[abs(l) - 1] == (l > 0) for l in c) for c in clauses)
+               for bits in product([False, True], repeat=n))
+
+yes = [(1, 1, 2), (-1, -2, -2), (-1, 2, 2)]
+no = [(1, 1, 1), (-1, -1, -1)]
+for formula in (yes, no):
+    assert has_clique(formula) == satisfiable(formula)
+```
+
+The test uses brute force; the **construction** is what is polynomial.
+
+### The Cook–Levin theorem (7.37)
+
+**SAT is NP-complete.** SAT is in NP (the assignment is the certificate). Hardness: take any $A \in NP$, decided by NTM $N$ in $n^k$ steps. Write a formula that says "there is an accepting computation of $N$ on $w$".
+
+The run is a **tableau**: an $n^k \times n^k$ grid, row $i$ being configuration $i$. Variable $x_{i,j,s}$ means cell $(i,j)$ holds symbol or state $s$.
+
+| Part | Says |
+|---|---|
+| $\phi_{cell}$ | every cell holds exactly one symbol |
+| $\phi_{start}$ | row 1 is the start configuration on $w$ |
+| $\phi_{move}$ | every $2\times3$ window is **legal** for $\delta$ |
+| $\phi_{accept}$ | the accept state appears somewhere |
+
+Why windows suffice: the head changes only adjacent cells, so if every window is legal, every row follows from the one above. Size: $O(n^{2k})$ cells, each with constantly many variables and constraints. So $\phi$ is built in polynomial time and is satisfiable iff $w \in A$.
+
+**3SAT is complete too** (7.42): a long clause $(a_1 \lor a_2 \lor a_3 \lor a_4)$ becomes $(a_1 \lor a_2 \lor z) \land (\overline{z} \lor a_3 \lor a_4)$; short clauses repeat a literal. The new formula is **equisatisfiable**, not equivalent.
+
+## 7.5 Additional NP-complete problems
+
+The method: choose a source (usually 3SAT), build **gadgets** standing for variables (a two-way choice) and clauses (a requirement), and prove both directions.
+
+### Vertex cover (7.44)
+
+Is there a set of $k$ nodes touching every edge? For $m$ variables and $l$ clauses: a two-node edge per variable (pick at least one: the truth value) and a triangle per clause (pick at least two), with each triangle node joined to the matching variable node. $k = m + 2l$. A cover of that size exists iff every clause has one literal edge already covered from the variable side.
+
+A shorter link: $S$ is a clique in $G$ iff $V - S$ is a vertex cover of the complement graph.
+
+### Hamiltonian path (7.46)
+
+Each variable is a chain traversed left-to-right (true) or right-to-left (false). Each clause is one node that can be visited by a detour from a chain only when traversed in the direction that satisfies it. A path through everything exists iff the formula is satisfiable. The undirected version follows by splitting each node into three (7.55).
+
+### Subset sum (7.56)
+
+Decimal numbers with one column per variable and per clause. For each variable two numbers (true, false), each with a 1 in its variable column and 1s in the clauses it satisfies; per clause two slack numbers. Target: 1 in each variable column, 3 in each clause column. **No column can carry** (at most 5 ones), so the digits are independent.
+
+### Pseudo-polynomial is not polynomial
+
+```python
+def subset_sum(numbers, target):
+    reachable = {0}
+    for x in numbers:
+        reachable |= {r + x for r in reachable if r + x <= target}
+    return target in reachable
+
+assert subset_sum([4, 11, 16, 21, 27], 25) and not subset_sum([4, 11, 16], 25)
+```
+
+This runs in about $O(n \cdot target)$: fast for small targets, but the target has only $\log(target)$ bits, so it is exponential in the input length. It does not show $P = NP$.
+
+### What to do with an NP-complete problem
+
+| Option | When |
+|---|---|
+| SAT / integer programming solver | real instances often have structure |
+| approximation (§10.1) | near-optimal is acceptable |
+| exploit a small parameter or special graph class | e.g. 2SAT, trees |
+| exact exponential search with pruning | inputs stay small |
+| heuristic with no guarantee | and say so |
+
+The common error: proving your problem reduces **to** SAT and concluding it is hard. That direction shows only that it is in NP.
+
+### Experiments to run with your AI
+
+Predict first.
+
+1. *"Encode Sudoku as CNF, solve with a SAT solver, and count variables and clauses."* Predict both.
+2. *"Implement the 3SAT→subset-sum table and print it for a 3-variable, 2-clause formula."* Check there are no carries.
+3. *"Time brute force, DP and a meet-in-the-middle subset sum as n grows and as the numbers grow."* Predict which parameter hurts which.
+4. *"Here is a proof that my scheduling problem is NP-hard by reducing it to 3SAT."* Predict the AI's response.
+
+## Exam practice and answers
+
+**1. Prove INDEPENDENT-SET is NP-complete.**
+In NP: check the $k$ nodes pairwise. Hard: $\langle G,k\rangle \mapsto \langle \overline{G},k\rangle$ reduces CLIQUE; polynomial, and cliques in $G$ are independent sets in $\overline{G}$.
+
+**2. You showed $A \le_P B$ with $B$ NP-complete. What follows?**
+$A \in NP$. Nothing about hardness.
+
+**3. Why can't 3SAT reduce to 2SAT (as far as we know)?**
+2SAT is in P (a clause $a \lor b$ is the implications $\overline a \to b$ and $\overline b \to a$; unsatisfiable iff some $x$ and $\overline{x}$ reach each other). Such a reduction would give $P = NP$.
+
+**4. If $P = NP$, which languages are NP-complete?**
+Every language in P except $\emptyset$ and $\Sigma^*$: the reduction solves the instance and outputs a fixed yes or no instance.
+
+**5. Show P is closed under star.**
+Dynamic program: for $w$, mark position $j$ reachable if some reachable $i < j$ has $w[i{:}j] \in A$. $O(n^2)$ membership tests.
+
+**6. Why is an assignment a certificate for SAT but not for UNSAT?**
+One assignment proves satisfiability. Proving none works appears to need all $2^n$; that is coNP.
+
+**Questions to ask when reviewing AI-written code:** What is $n$, in bits? Is there hidden exponential enumeration? Is a "polynomial" DP polynomial in the value instead of the length? Does the code claim optimality for a heuristic?

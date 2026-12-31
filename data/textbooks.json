@@ -1,0 +1,386 @@
+{
+ "ui": {
+  "viewer": "Original textbook",
+  "edition": "Edition",
+  "previous": "Previous",
+  "next": "Next",
+  "show": "Show original",
+  "hide": "Hide original",
+  "showBrowse": "Show browse",
+  "hideBrowse": "Hide browse",
+  "loading": "Loading textbook…",
+  "failed": "Could not display this textbook page.",
+  "unmapped": "This edition has no matching section."
+ },
+ "editions": [
+  {
+   "label": "1st edition, 1997 (scan)",
+   "type": "pdf",
+   "file": "Sipser_1st_Ed_1997.pdf"
+  },
+  {
+   "label": "2nd edition, 2006",
+   "type": "pdf",
+   "file": "Sipser_2nd_Ed_2005.pdf"
+  },
+  {
+   "label": "3rd edition, 2013",
+   "type": "pdf",
+   "file": "Sipser_3rd_Ed_2012.pdf"
+  }
+ ],
+ "sections": {
+  "00": {
+   "": [
+    15,
+    18,
+    25
+   ],
+   "0-1-automata-computability-and-complexity": [
+    15,
+    18,
+    25
+   ],
+   "0-2-mathematical-notions-and-terminology": [
+    17,
+    20,
+    27
+   ],
+   "0-3-definitions-theorems-and-proofs": [
+    31,
+    34,
+    41
+   ],
+   "0-4-types-of-proof": [
+    35,
+    38,
+    45
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  },
+  "01": {
+   "": [
+    45,
+    47,
+    55
+   ],
+   "1-1-finite-automata": [
+    45,
+    47,
+    55
+   ],
+   "1-2-nondeterminism": [
+    61,
+    63,
+    71
+   ],
+   "1-3-regular-expressions": [
+    77,
+    79,
+    87
+   ],
+   "1-4-nonregular-languages": [
+    91,
+    93,
+    101
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  },
+  "02": {
+   "": [
+    105,
+    115,
+    125
+   ],
+   "2-1-context-free-grammars": [
+    106,
+    116,
+    126
+   ],
+   "2-2-pushdown-automata": [
+    115,
+    125,
+    135
+   ],
+   "2-3-non-context-free-languages": [
+    129,
+    139,
+    149
+   ],
+   "2-4-deterministic-context-free-languages": [
+    null,
+    null,
+    154
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  },
+  "03": {
+   "": [
+    139,
+    152,
+    189
+   ],
+   "3-1-turing-machines": [
+    139,
+    152,
+    189
+   ],
+   "3-2-variants-of-turing-machines": [
+    150,
+    163,
+    200
+   ],
+   "3-3-the-definition-of-algorithm": [
+    156,
+    169,
+    206
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  },
+  "04": {
+   "": [
+    165,
+    179,
+    217
+   ],
+   "4-1-decidable-languages": [
+    166,
+    180,
+    218
+   ],
+   "4-2-undecidability": [
+    173,
+    187,
+    225
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  },
+  "05": {
+   "": [
+    185,
+    201,
+    239
+   ],
+   "5-1-undecidable-problems-from-language-theory": [
+    186,
+    202,
+    240
+   ],
+   "5-2-a-simple-undecidable-problem": [
+    197,
+    213,
+    251
+   ],
+   "5-3-mapping-reducibility": [
+    203,
+    220,
+    258
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  },
+  "06": {
+   "": [
+    211,
+    230,
+    269
+   ],
+   "6-1-the-recursion-theorem": [
+    211,
+    230,
+    269
+   ],
+   "6-2-decidability-of-logical-theories": [
+    218,
+    237,
+    276
+   ],
+   "6-3-turing-reducibility": [
+    225,
+    245,
+    284
+   ],
+   "6-4-a-definition-of-information": [
+    227,
+    246,
+    285
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  },
+  "07": {
+   "": [
+    239,
+    259,
+    299
+   ],
+   "7-1-measuring-complexity": [
+    239,
+    259,
+    299
+   ],
+   "7-2-the-class-p": [
+    248,
+    268,
+    308
+   ],
+   "7-3-the-class-np": [
+    255,
+    276,
+    316
+   ],
+   "7-4-np-completeness": [
+    262,
+    283,
+    323
+   ],
+   "7-5-additional-np-complete-problems": [
+    274,
+    295,
+    335
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  },
+  "08": {
+   "": [
+    291,
+    314,
+    355
+   ],
+   "8-1-savitch-s-theorem": [
+    293,
+    316,
+    357
+   ],
+   "8-2-the-class-pspace": [
+    295,
+    319,
+    360
+   ],
+   "8-3-pspace-completeness": [
+    297,
+    320,
+    361
+   ],
+   "8-4-the-classes-l-and-nl": [
+    308,
+    331,
+    372
+   ],
+   "8-5-nl-completeness": [
+    311,
+    334,
+    375
+   ],
+   "8-6-nl-equals-conl": [
+    314,
+    337,
+    378
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  },
+  "09": {
+   "": [
+    319,
+    345,
+    387
+   ],
+   "9-1-hierarchy-theorems": [
+    320,
+    346,
+    388
+   ],
+   "9-2-relativization": [
+    332,
+    358,
+    400
+   ],
+   "9-3-circuit-complexity": [
+    335,
+    361,
+    403
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  },
+  "10": {
+   "": [
+    347,
+    375,
+    417
+   ],
+   "10-1-approximation-algorithms": [
+    347,
+    375,
+    417
+   ],
+   "10-2-probabilistic-algorithms": [
+    349,
+    378,
+    420
+   ],
+   "10-3-alternation": [
+    362,
+    390,
+    432
+   ],
+   "10-4-interactive-proof-systems": [
+    368,
+    397,
+    439
+   ],
+   "10-5-parallel-computation": [
+    380,
+    409,
+    451
+   ],
+   "10-6-cryptography": [
+    386,
+    415,
+    457
+   ],
+   "exam-practice-and-answers": [
+    null,
+    null,
+    null
+   ]
+  }
+ }
+}

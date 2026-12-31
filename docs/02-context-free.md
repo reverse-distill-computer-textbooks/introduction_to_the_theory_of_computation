@@ -1,151 +1,229 @@
-# Chapter 2 — Context-Free Languages & Deterministic Parsing
+# Chapter 2 — Context-Free Languages
 
-**Core in all three editions (1e, 2e, 3e); major new Section 2.4 (DPDA, DCFL, DCFG, LR(k)) added in the 3rd edition.**  
-**Code:** [src/ch02.rs](../src/ch02.rs) (Rust) · [python/ch02.py](../python/ch02.py) (Python)
+**Editions:** §2.1–2.3 are in all three. **§2.4 is new in the 3rd edition.** Theorem numbers are the 3rd edition's. **Code:** [Rust](../src/ch02.rs) · [Python](../python/ch02.py)
 
-> **Big Picture:** Finite automata cannot even count arbitrarily high (they fail on $\{0^n 1^n\}$). Adding a single **LIFO stack** gives **Pushdown Automata (PDAs)**, which match **Context-Free Grammars (CFGs)** — the mathematical backbone of programming language syntax and compilers. Crucially, unlike finite automata, **nondeterminism strictly increases power** for PDAs ($\text{DCFL} \subsetneq \text{CFL}$)!
+Regular expressions cannot match nested brackets, yet every programming language, data format and arithmetic expression nests. Context-free grammars describe nesting, and a finite automaton with a **stack** recognizes them. After this chapter you should be able to write and debug a grammar, say why a parser generator reports a conflict, and prove that some structure needs more than a stack.
 
----
+## 2.1 Context-free grammars
 
-## 2.1 Context-Free Grammars (CFGs)
+### The problem and the definition
 
-### Formal Definition (Sipser Def 2.2)
-A **Context-Free Grammar** is a 4-tuple $G = (V, \Sigma, R, S)$ where:
-1. $V$ is a finite set of **variables (nonterminals)**.
-2. $\Sigma$ is a finite set of **terminals** ($V \cap \Sigma = \emptyset$).
-3. $R$ is a finite set of **rules (productions)** of the form $A \to w$ where $A \in V$ and $w \in (V \cup \Sigma)^*$.
-4. $S \in V$ is the **start variable**.
+We want a finite description of infinitely many nested strings, one that also records the **structure** of each string. A **context-free grammar** is $(V, \Sigma, R, S)$: variables, terminals, rules $A \to w$ with $w \in (V \cup \Sigma)^*$, and a start variable. "Context-free" means a variable may be replaced no matter what surrounds it.
 
-- **Derivation:** $uAv \Rightarrow uwv$ if $A \to w \in R$. Write $u \Rightarrow^* v$ for zero or more steps.
-- **Language:** $L(G) = \{w \in \Sigma^* \mid S \Rightarrow^* w\}$.
-- **Leftmost derivation:** Always expand the leftmost variable first.
-- **Ambiguity:** A string $w$ is derived **ambiguously** if it has $\ge 2$ distinct parse trees (equivalently, $\ge 2$ distinct leftmost derivations). A grammar is ambiguous if it generates some string ambiguously.
-  - *Example:* $E \to E + E \mid E \times E \mid n$ is ambiguous on `n + n * n`. Fixing precedence/associativity gives the unambiguous grammar $E \to E + T \mid T$, $T \to T \times F \mid F$, $F \to (E) \mid n$.
-  - **Inherently ambiguous CFL:** Some CFLs have *no* unambiguous CFG (e.g., $\{a^i b^j c^k \mid i = j \text{ or } j = k\}$).
+$uAv \Rightarrow uwv$ is one step; $\Rightarrow^*$ is any number; $L(G) = \{w \in \Sigma^* : S \Rightarrow^* w\}$. A **parse tree** shows which rule expanded each variable.
 
-### Chomsky Normal Form (CNF) — Theorem 2.9
-A CFG is in **Chomsky Normal Form** if every rule has one of three forms:
-- $A \to BC$ (where $B, C \in V \setminus \{S\}$),
-- $A \to a$ (where $a \in \Sigma$),
-- $S \to \varepsilon$ (allowed **only** for the start variable $S$).
+Design patterns:
 
-**4-Step Conversion Algorithm (MEMORIZE FOR EXAMS!):**
-1. **START:** Add a new start variable $S_0 \to S$ so the start variable never appears on any RHS.
-2. **DEL (Eliminate $\varepsilon$-rules):** Find all *nullable* variables ($A \Rightarrow^* \varepsilon$). Remove every $A \to \varepsilon$ ($A \neq S_0$), and for every rule containing nullable variables on the RHS, add all combinations omitting subsets of them (avoiding re-adding $A \to \varepsilon$).
-3. **UNIT (Eliminate unit rules $A \to B$):** Whenever $A \Rightarrow^* B$ via unit rules and $B \to u$ is a non-unit rule, add $A \to u$, then delete all unit rules.
-4. **TERM & BIN:** Replace any terminal $a$ in a rule of length $\ge 2$ with a fresh variable $U_a \to a$, and break every rule $A \to B_1 B_2 \dots B_k$ ($k \ge 3$) into binary rules $A \to B_1 X_1,\; X_1 \to B_2 X_2, \dots$.
+| Need | Rule |
+|---|---|
+| matched pairs $a^nb^n$ | $S \to aSb \mid \varepsilon$ |
+| a sequence of things | $S \to SS \mid \dots$ or, unambiguously, $S \to TS \mid \varepsilon$ |
+| either of two languages | $S \to S_1 \mid S_2$ |
+| a regular part | one variable per DFA state: $R_i \to aR_j$, and $R_i \to \varepsilon$ if accepting |
 
-*Fact:* Any derivation of a string $w$ of length $n \ge 1$ in a CNF grammar takes **exactly $2n - 1$ steps**!  
-*Code:* `Cfg::to_cnf` in [ch02.rs](../src/ch02.rs) and [ch02.py](../python/ch02.py).
+### Ambiguity
 
-### CYK Parsing Algorithm (Dynamic Programming for CNF)
-Given a CNF grammar $G$ and input $w = w_1 \dots w_n$ ($n \ge 1$):
-- Table $T[i, j]$ stores all variables $A \in V$ such that $A \Rightarrow^* w_i \dots w_j$.
-- **Base case:** $T[i, i] = \{A \mid A \to w_i \in R\}$.
-- **Recurrence (for span length $2 \dots n$):** $A \in T[i, j]$ iff $\exists k \in [i, j-1]$ and rule $A \to BC$ with $B \in T[i, k]$ and $C \in T[k+1, j]$.
-- **Accept** iff $S \in T[1, n]$. Time: $O(n^3 |R|)$; Space: $O(n^2 |V|)$.  
-*Code:* `cyk`, `cyk_with_epsilon`, `CnfGrammar::accepts` in [ch02.rs](../src/ch02.rs) and [ch02.py](../python/ch02.py).
+A string is derived **ambiguously** if it has two parse trees (equivalently two leftmost derivations). It matters because the tree carries meaning. With $E \to E + E \mid E \times E \mid a$, the string $a + a \times a$ has two trees, giving two values. Two different *derivation orders* of the same tree are not ambiguity.
 
----
+The fix is to encode precedence and associativity in the variables:
 
-## 2.2 Pushdown Automata (PDAs)
+$$E \to E + T \mid T,\quad T \to T \times F \mid F,\quad F \to (E) \mid a$$
 
-### Formal Definition (Sipser Def 2.13)
-A **(Nondeterministic) Pushdown Automaton** is a 6-tuple $P = (Q, \Sigma, \Gamma, \delta, q_0, F)$ where:
-- $\Gamma$ is a finite **stack alphabet** (often includes bottom-of-stack marker `$`).
-- $\delta : Q \times \Sigma_\varepsilon \times \Gamma_\varepsilon \to \mathcal{P}(Q \times \Gamma_\varepsilon)$.
-- Transition $(r, b) \in \delta(q, a, x)$ means: in state $q$, read $a$ (or $\varepsilon$), pop $x$ from stack (or $\varepsilon$), move to state $r$, and push $b$ (or $\varepsilon$).
-- **Acceptance (Sipser convention):** By **accept state** when all input is consumed (stack need not be empty, though using a bottom marker `$` lets you test stack emptiness!).
+Some languages are **inherently ambiguous**: every grammar for $\{a^ib^jc^k : i = j \text{ or } j = k\}$ is ambiguous, because strings with $i=j=k$ belong for two independent reasons. No algorithm decides whether a given grammar is ambiguous (Chapter 5), so parser generators check a stricter, decidable property instead (§2.4).
 
-### Theorem 2.20: A language is Context-Free $\iff$ some PDA recognizes it.
-- **($\Rightarrow$) CFG $\to$ PDA:** Push `$` then $S$. In a single main loop state:
-  - If top of stack is variable $A$, nondeterministically pop $A$ and push the RHS of some rule $A \to w$ (in reverse so the leftmost symbol is on top).
-  - If top of stack is terminal $a$, read $a$ from input and pop $a$.
-  - If top of stack is `$`, pop `$` and move to $q_{\text{accept}}$.
-- **($\Leftarrow$) PDA $\to$ CFG:** First normalize PDA to have a single accept state, empty its stack before accepting, and either push *or* pop on every move (not both). Create variable $A_{pq}$ generating all strings taking the PDA from state $p$ (empty stack) to state $q$ (empty stack):
-  1. $A_{pp} \to \varepsilon$ for all $p$.
-  2. $A_{pq} \to A_{pr} A_{rq}$ for all $p, q, r$ (stack returns to empty at intermediate state $r$).
-  3. $A_{pq} \to a A_{rs} b$ whenever $p \xrightarrow{a, \varepsilon \to u} r$ pushes $u$ and $s \xrightarrow{b, u \to \varepsilon} q$ pops that same $u$.
+### Chomsky normal form (Theorem 2.9)
 
-*Code:* `Pda::accepts` (demonstrated on even-length palindromes $\{ww^{\mathcal{R}}\}$, which requires nondeterminism!) in [ch02.rs](../src/ch02.rs) and [ch02.py](../python/ch02.py).
+Arbitrary rules allow $\varepsilon$-rules and cycles, so a short string can have unboundedly long derivations and search never ends. **CNF** allows only $A \to BC$ (neither $B$ nor $C$ the start), $A \to a$, and $S \to \varepsilon$. Then a string of length $n \ge 1$ takes **exactly $2n-1$ steps**: $n-1$ splits and $n$ terminals.
 
----
+Conversion, in this order:
 
-## 2.3 Non-Context-Free Languages & The CFL Pumping Lemma
+1. New start $S_0 \to S$.
+2. Remove $A \to \varepsilon$ (except $S_0$): for each rule using $A$, add the versions with any subset of those occurrences deleted.
+3. Remove unit rules $A \to B$: give $A$ the rules of $B$.
+4. Break long rules into pairs, and replace terminals in pairs by new variables.
 
-### Theorem 2.34 (Pumping Lemma for Context-Free Languages)
-If $A$ is a CFL, there exists a pumping length $p \ge 1$ such that every string $s \in A$ with $|s| \ge p$ can be split into **five** pieces $s = uvxyz$ satisfying:
-1. $u v^i x y^i z \in A$ for every $i \ge 0$ ($v$ and $y$ pump **simultaneously**!),
-2. $|vy| > 0$ (at least one of $v, y$ is nonempty — **note:** one of them *can* be empty!),
-3. $|vxy| \le p$.
+Example, $S \to aSb \mid \varepsilon$:
 
-**Why it's true (1-line intuition):** In a parse tree for a sufficiently long string, some root-to-leaf path has length $> |V|$, so some variable $R$ repeats on that path. The lower $R$-subtree yields $x$, the upper $R$-subtree yields $vxy$; replacing the upper with the lower pumps down ($i=0$), and copying the upper into the lower pumps up ($i \ge 2$).
+| Step | Rules |
+|---|---|
+| start | $S_0 \to S$; $S \to aSb \mid \varepsilon$ |
+| ε | $S_0 \to S \mid \varepsilon$; $S \to aSb \mid ab$ |
+| unit | $S_0 \to aSb \mid ab \mid \varepsilon$; $S \to aSb \mid ab$ |
+| split | $S_0 \to AX \mid AB \mid \varepsilon$; $S \to AX \mid AB$; $X \to SB$; $A \to a$; $B \to b$ |
 
-#### Worked Example 1: $B = \{a^n b^n c^n \mid n \ge 0\}$
-- Choose $s = a^p b^p c^p \in B$.
-- Because $|vxy| \le p$, the substring $vxy$ can touch **at most two** of the three symbol types (`a`, `b`, `c`) — it can NEVER contain both `a` and `c`!
-- Pump $i = 2$: $u v^2 x y^2 z$ increases the count of 1 or 2 symbol types (since $|vy| > 0$) while leaving at least one symbol type at $p$. Thus the three counts are no longer equal $\implies$ not in $B$. Contradiction!
+**Cost:** the grammar can grow (roughly quadratically when this order is used) and the parse trees no longer look like the originals. CNF is for algorithms and proofs, not for people.
 
-#### Worked Example 2: $D = \{ww \mid w \in \{0, 1\}^*\}$
-- Choose $s = 0^p 1^p 0^p 1^p \in D$. (**Trap:** $0^p 1 0^p 1$ is NOT hard enough for CFL pumping — you need $0^p 1^p 0^p 1^p$!)
-- Case 1: $vxy$ straddles the midpoint (inside $1^p 0^p$). Pump down ($i = 0$): removes $1$s from the first half and/or $0$s from the second half, destroying equality.
-- Case 2: $vxy$ lies wholly in the first half $0^p 1^p$ (or wholly in the second half). Pumping up ($i = 2$) shifts the midpoint into the $1^p$ block (or $0^p$ block), making the two halves mismatch. Contradiction!
+The **CYK** algorithm uses CNF to decide membership in $O(n^3)$ time by filling a table of which variables produce each substring:
 
-### CFL Closure Properties (MAJOR EXAM FAVORITE!)
+```python
+def cyk(w, unit, pairs, start="S0"):
+    n = len(w)
+    T = {(i, i + 1): {A for A, a in unit if a == w[i]} for i in range(n)}
+    for length in range(2, n + 1):
+        for i in range(n - length + 1):
+            j = i + length
+            T[i, j] = {A for k in range(i + 1, j) for A, B, C in pairs
+                       if B in T[i, k] and C in T[k, j]}
+    return n > 0 and start in T[0, n]
 
-| Operation | CFL Closed? | Proof / Counterexample |
+unit = [("A", "a"), ("B", "b")]
+pairs = [("S0", "A", "X"), ("S0", "A", "B"), ("S", "A", "X"), ("S", "A", "B"), ("X", "S", "B")]
+assert [w for w in ["ab", "aabb", "aaabbb", "aab", "abab", "ba"] if cyk(w, unit, pairs)] == ["ab", "aabb", "aaabbb"]
+```
+
+The empty string is handled separately, by checking for $S_0 \to \varepsilon$.
+
+## 2.2 Pushdown automata
+
+### The model
+
+A grammar generates; we also want a machine that **recognizes**. A **pushdown automaton (PDA)** is an NFA plus an unbounded stack: $(Q, \Sigma, \Gamma, \delta, q_0, F)$ with $\delta : Q \times \Sigma_\varepsilon \times \Gamma_\varepsilon \to \mathcal{P}(Q \times \Gamma_\varepsilon)$. A move "$a, b \to c$" reads $a$, pops $b$, pushes $c$; any of the three may be $\varepsilon$.
+
+Sipser's PDA accepts by **state** at end of input. It has no built-in empty-stack test, so it first pushes a marker `$` and looks for it later.
+
+Why a stack? It is the cheapest unbounded memory that matches nesting: the last bracket opened is the first closed. It cannot compare three counts or copy a string, because reading the stack destroys it.
+
+- $\{0^n1^n\}$: push each 0, pop one per 1, accept when `$` reappears.
+- $\{ww^{\mathcal{R}}\}$: push, **guess the middle**, then match by popping. The guess is essential.
+
+Here, unlike for finite automata, **nondeterminism adds power**. Deterministic PDAs are strictly weaker (§2.4). One branch rejecting means nothing; a string is rejected only if **all** branches fail.
+
+### PDAs and grammars are equivalent (Theorem 2.20)
+
+**Grammar → PDA** (Lemma 2.21). The stack holds the part of a leftmost derivation not yet matched.
+
+1. Push `$`, then $S$.
+2. Repeat: if the top is a variable, nondeterministically replace it with the right side of one of its rules (push in reverse, leftmost on top). If it is a terminal, read that input symbol and pop. If it is `$`, accept.
+
+This is top-down parsing. A recursive-descent parser is this machine with the call stack as its stack.
+
+**PDA → grammar** (Lemma 2.27). First normalize: one accept state, empty stack before accepting, and every move either pushes or pops, not both. Create variables $A_{pq}$ meaning "all strings that take the machine from $p$ with an empty stack to $q$ with an empty stack". The stack either returns to empty in between, or it does not:
+
+- $A_{pq} \to A_{pr}A_{rq}$ (it emptied at state $r$ in the middle),
+- $A_{pq} \to a A_{rs} b$ (the symbol pushed first, on reading $a$ from $p$ to $r$, is popped last, on reading $b$ from $s$ to $q$),
+- $A_{pp} \to \varepsilon$.
+
+Induction on the number of steps shows both directions. The start variable is $A_{q_0 q_{accept}}$.
+
+A corollary: every regular language is context-free, since an NFA is a PDA that ignores its stack.
+
+## 2.3 Non-context-free languages
+
+### The pumping lemma for CFLs (Theorem 2.34)
+
+If $A$ is context-free there is $p$ such that every $s \in A$ with $|s| \ge p$ splits as $s = uvxyz$ with $uv^ixy^iz \in A$ for all $i \ge 0$, $|vy| > 0$, and $|vxy| \le p$.
+
+**Why:** a long string needs a tall parse tree, so some root-to-leaf path repeats a variable $R$. The lower $R$ subtree yields $x$, the upper yields $vxy$. Swapping the upper for the lower pumps down; repeating the upper pumps up. **Two** pieces grow together, one on each side.
+
+One of $v$ or $y$ may be empty. And the window $vxy$ can be anywhere, not just at the start.
+
+**Example 1:** $\{a^nb^nc^n\}$, $s = a^pb^pc^p$. A window of length $p$ touches at most two letter kinds, so pumping changes at most two counts. Also, if $v$ or $y$ contains two kinds, pumping breaks the **order**. Both cases must be mentioned.
+
+**Example 2:** $\{a^ib^jc^k : i \le j \le k\}$, same $s$. If $vy$ has no `c`, pump **up** (a or b exceeds c). If $vy$ has no `a`, pump **down** (b or c falls below a). One of the two always applies.
+
+**Example 3:** $\{ww\}$, $s = 0^p1^p0^p1^p$. If $vxy$ lies in one half, pumping shifts the midpoint so the halves differ. If it straddles the middle, pumping down shortens the inner 1-block or 0-block only. The shorter choice $0^p10^p1$ **can** be pumped, so it proves nothing.
+
+Note the contrast: $\{ww^{\mathcal{R}}\}$ is context-free (a stack reverses), $\{ww\}$ is not.
+
+As with regular languages, passing the pumping condition does not show a language is context-free.
+
+### Closure properties
+
+| Operation | CFLs closed? | Reason |
 |---|---|---|
-| Union ($L_1 \cup L_2$) | **Yes** | New start $S \to S_1 \mid S_2$ |
-| Concatenation ($L_1 \circ L_2$) | **Yes** | New start $S \to S_1 S_2$ |
-| Kleene Star ($L_1^*$) | **Yes** | $S \to S S_1 \mid \varepsilon$ |
-| Reversal ($L^{\mathcal{R}}$) | **Yes** | Reverse RHS of every production |
-| **Intersection with Regular** ($L \cap R$) | **Yes!** | Product of PDA for $L$ and DFA for $R$! |
-| **Intersection of two CFLs** ($L_1 \cap L_2$) | **NO!** | $\{a^n b^n c^m\} \cap \{a^m b^n c^n\} = \{a^n b^n c^n\}$ |
-| **Complement** ($\overline{L}$) | **NO!** | If closed under $\overline{\cdot}$ and $\cup$, De Morgan would imply closed under $\cap$! |
+| union, concatenation, star | yes | $S \to S_1 \mid S_2$, $S \to S_1S_2$, $S \to S_1S \mid \varepsilon$ |
+| reversal | yes | reverse every right side |
+| intersection with a **regular** language | **yes** | run PDA and DFA together; only one stack is needed |
+| intersection | **no** | $\{a^nb^nc^m\} \cap \{a^mb^nc^n\} = \{a^nb^nc^n\}$ |
+| complement | **no** | union plus complement would give intersection |
 
----
+The regular-intersection rule is a useful weapon: if $L = \{$equal numbers of a, b, c$\}$ were context-free, so would be $L \cap a^*b^*c^*$.
 
-## 2.4 Deterministic Context-Free Languages (NEW in 3rd Edition!)
+In practice this is why parsers accept a context-free **superset** of a language and check the rest (variables declared before use, argument counts, types) in a later semantic pass.
 
-Section 2.4 is the **major addition of the 3rd edition** and is increasingly tested in courses using Sipser 3e.
+## 2.4 Deterministic context-free languages
 
-### Deterministic Pushdown Automaton (DPDA)
-A PDA is **deterministic** if for every $q \in Q$, $a \in \Sigma$, and $x \in \Gamma$:
-$$|\delta(q, a, x)| + |\delta(q, a, \varepsilon)| + |\delta(q, \varepsilon, x)| + |\delta(q, \varepsilon, \varepsilon)| \le 1$$
-In plain English: at any state and stack top, the machine has **at most one** legal move (no choice between reading vs $\varepsilon$-moving, or popping vs ignoring stack).
-- A language is a **Deterministic CFL (DCFL)** iff some DPDA recognizes it.
-- **Strict containment:** $\text{Regular} \subsetneq \text{DCFL} \subsetneq \text{CFL}$.
-  - $\{a^n b^n\}$ and balanced parentheses are DCFLs.
-  - $\{ww^{\mathcal{R}}\}$ and $\{a^i b^j c^k \mid i = j \text{ or } j = k\}$ are CFLs but **NOT** DCFLs!
+*3rd edition only. Check whether your course assigns it.*
 
-### Closure Properties of DCFLs (Contrast with CFLs!)
-- **Closed under Complement!** (Sipser 3e Theorem 2.42): Unlike general CFLs, DCFLs ARE closed under complement! (*Subtlety:* you must handle reading loops / $\varepsilon$-moves after input ends by converting the DPDA to read-once-per-accept-region form, not just naively flipping $F$.)
-- **Closed under Intersection with a Regular Language** (product of DPDA and DFA stays deterministic!).
-- **NOT closed under Union or Intersection!**
-  - *Proof:* $L_1 = \{a^i b^j c^k \mid i = j\}$ and $L_2 = \{a^i b^j c^k \mid j = k\}$ are both DCFLs, but $L_1 \cap L_2 = \{a^n b^n c^n\}$ is not even a CFL! By De Morgan and complement closure, DCFLs cannot be closed under union either!
+### Why it exists
 
-### Endmarkers (`$`), Handles, DCFGs, and LR(k) Parsing
-- **Endmarker convention:** Appending a special end-of-input symbol $\dashv$ (or `$`) turns any DCFL $A$ into $A\dashv$ so a DPDA knows for sure when input has ended (preventing prefix ambiguity).
-- **Handles & Bottom-Up Parsing:** In a rightmost derivation $S \Rightarrow_{\text{rm}}^* \alpha A w \Rightarrow_{\text{rm}} \alpha \beta w$, the substring $\beta$ (together with rule $A \to \beta$) is the **handle**. Bottom-up parsing scans left-to-right, **shifts** tokens onto a stack, and **reduces** a handle $\beta$ on top of the stack back to $A$ — reconstructing the rightmost derivation **in reverse**!
-- **LR($k$) Grammars:** A CFG is **LR($k$)** if every handle can be uniquely identified by looking at the stack contents plus at most $k$ lookahead tokens.
-  - **Theorem (Sipser 3e):** A language $A$ is a DCFL $\iff$ $A\dashv$ is generated by an **LR(1)** (in fact, even **LR(0)** with endmarker!) grammar — i.e., **Deterministic CFGs (DCFGs) $\equiv$ DPDAs**!
-- **Canonical LR(1) Parser Construction:**
-  1. Augment grammar with $S' \to S$.
-  2. An **LR(1) item** is $[A \to \alpha \cdot \beta,\; a]$ meaning we have seen $\alpha$, expect $\beta$, and if we reduce $A \to \alpha\beta$, the next lookahead token will be $a \in \Sigma \cup \{\$\}$.
-  3. **CLOSURE:** If $[A \to \alpha \cdot B \beta, a]$ is in the item set, add $[B \to \cdot \gamma, b]$ for every $B \to \gamma$ and every $b \in \text{FIRST}(\beta a)$.
-  4. **GOTO($I, X$):** Advance the dot past $X$ in all matching items of $I$ and take CLOSURE.
-  5. **Conflicts:**
-     - **Shift/Reduce conflict:** Same state and lookahead has both `Shift(s)` and `Reduce(r)` (happens in ambiguous grammars like $E \to E + E \mid n$).
-     - **Reduce/Reduce conflict:** Same state and lookahead has two different reductions `Reduce(r1)` and `Reduce(r2)`.
-  - *Code:* Full `Dpda` simulator and canonical `Lr1Parser` generator with `ShiftReduce` / `ReduceReduce` conflict diagnostics in [ch02.rs](../src/ch02.rs) and [ch02.py](../python/ch02.py)!
+The PDA from §2.2 guesses. A compiler must not: backtracking makes parsing slow, error messages poor and ambiguity invisible. We want the class that a stack machine can handle **with no choices**, and grammars we can check for it.
 
----
+A **DPDA** has, for every state, input symbol and stack top, **exactly one** move among the applicable forms (reading or not, popping or not). It may make $\varepsilon$-moves, but never alongside an alternative. It may reject by getting stuck or looping on $\varepsilon$-moves; any DPDA can be converted to one that always reads its whole input (Lemma 2.41).
 
-## Practice Exam Questions (with Solution Outlines)
+### Properties of DCFLs
 
-1. **Q:** Prove $L = \{w \in \{a, b, c\}^* \mid \#_a(w) = \#_b(w) = \#_c(w)\}$ is not context-free.  
-   *Outline:* Use closure under intersection with regular languages! If $L$ were a CFL, then $L \cap a^* b^* c^* = \{a^n b^n c^n \mid n \ge 0\}$ would be a CFL — contradiction!
-2. **Q:** Convert $S \to aSb \mid \varepsilon$ into Chomsky Normal Form.  
-   *Outline:* $S_0 \to S \mid \varepsilon$; remove $S \to \varepsilon$ giving $S_0 \to S \mid \varepsilon$, $S \to aSb \mid ab$; remove unit rule $S_0 \to S$; isolate terminals $A \to a, B \to b$; binarize $S \to A X, X \to S B$, $S \to AB$ (and same for $S_0$).
-3. **Q:** Why does `E -> E + E | n` fail to be LR(1), while `E -> E + T | T; T -> n` succeeds?  
-   *Outline:* After shifting `E + E` with lookahead `+`, the ambiguous grammar has both `[E -> E + E ·, +]` (reduce) and `[E -> E · + E, +]` (shift) in the same state — a Shift/Reduce conflict. Separating `E` and `T` forces left-associative reduction before shifting the next `+`.
+- **Closed under complement** (Theorem 2.42), unlike CFLs. Swapping accept states needs care: after the last symbol the machine may take more $\varepsilon$-moves through both kinds of state.
+- So: **if a CFL's complement is not a CFL, the language is not a DCFL.**
+- Not closed under union or intersection. $\{a^ib^jc^k : i \ne j\}$ and $\{\dots : j \ne k\}$ are DCFLs but their union is not.
+
+$\{ww^{\mathcal{R}}\}$ is not a DCFL: the middle cannot be found without guessing. Adding a marker, $\{w\#w^{\mathcal{R}}\}$, makes it one. Language design does this constantly: terminators and keywords remove guesses.
+
+**Endmarkers.** $A$ is a DCFL iff $A\dashv$ is (Theorem 2.43). Knowing where input ends simplifies both machines and grammars.
+
+### Deterministic grammars: handles
+
+Bottom-up parsing runs a derivation backwards. A **reduce step** replaces the right side $h$ of some rule by its left side. The substring so replaced, in a rightmost derivation run backwards, is the **handle**. A handle $h$ in a valid string $xhy$ is **forced** if it is the handle in every valid string beginning $xh$: you can reduce it without looking further right. A grammar is a **deterministic CFG (DCFG)** if every valid string has a forced handle.
+
+The **DK test** decides this. Build a DFA whose states are sets of **dotted rules** ($T \to T \times \cdot F$ means "seen $T\times$, expecting $F$"), closing each set under "a dot before a variable adds that variable's rules". The grammar passes if every accepting state contains **exactly one completed rule** and **no rule with a terminal right after the dot**.
+
+- Two completed rules: **reduce/reduce** conflict.
+- A completed rule plus a terminal after a dot: **shift/reduce** conflict.
+
+For $E \to E + E \mid a$, after reading $E + E$ the state holds both $E \to E+E\cdot$ and $E \to E \cdot + E$. Reduce now, or read more? That is the ambiguity, seen mechanically. The grammar $E \to E + T \mid T$, $T \to a$ passes.
+
+**Theorem:** DPDAs and DCFGs describe the same languages (on endmarked strings).
+
+### LR(k) parsing
+
+Allowing the parser to look at $k$ upcoming symbols gives **LR(k)** grammars: each handle is forced once you see $k$ symbols past it. With $k = 1$ this covers most programming-language syntax and is what yacc-family tools build. Every DCFL (endmarked) has an LR(0) grammar, so lookahead buys **convenient grammars**, not more languages.
+
+A shift-reduce parse of $a+a\dashv$ with $E \to E+T \mid T$, $T \to a$:
+
+| Stack | Remaining input | Action |
+|---|---|---|
+| | a + a ⊣ | shift |
+| a | + a ⊣ | reduce $T \to a$ |
+| T | + a ⊣ | reduce $E \to T$ |
+| E | + a ⊣ | shift, shift |
+| E + a | ⊣ | reduce $T \to a$ |
+| E + T | ⊣ | reduce $E \to E+T$ |
+| E | ⊣ | accept |
+
+[The code](../python/ch02.py) includes an LR(1) table builder that reports both conflict kinds.
+
+**Choosing a parser.** Hand-written recursive descent: best error messages, full control. LR generator: large grammars, ambiguity found at build time. CYK or Earley: any CFG, including ambiguous ones, at up to cubic time. A regex: only when there is no nesting.
+
+### Experiments to run with your AI
+
+Predict first.
+
+1. *"Write a recursive-descent parser for $E \to E + T \mid T$."* Predict what happens with the left-recursive rule, and how the AI changes the grammar. Check `8-3-2` evaluates to 3, not 7.
+2. *"Feed this ambiguous expression grammar to an LR parser generator and explain each conflict."* Predict the number and kind.
+3. *"Implement CYK and time it for n = 100, 200, 400."* Predict the ratio between timings.
+4. *"Give me a C snippet showing the dangling else, and rewrite the grammar to remove the ambiguity."* Predict which `if` the `else` belongs to.
+
+## Exam practice and answers
+
+**1. Give a CFG for $\{a^ib^j : i \ne j\}$.**
+$S \to aSb \mid A \mid B$, $A \to aA \mid a$, $B \to bB \mid b$. Matched pairs are peeled off; what remains is a nonempty run of one letter.
+
+**2. Is $\{a^ib^jc^k : i \ne j\}$ context-free? Is $\{a^nb^nc^n\}$'s complement?**
+Yes to both. The first is the grammar above with $c^*$ appended. The complement of $\{a^nb^nc^n\}$ is the union of "wrong order" (regular), $i \ne j$ and $j \ne k$, all context-free, although the language itself is not.
+
+**3. Why does that show the complement of $\{a^nb^nc^n\}$ is not a DCFL?**
+DCFLs are closed under complement. If it were a DCFL, $\{a^nb^nc^n\}$ would be a DCFL and so a CFL. It is not.
+
+**4. A string has two leftmost derivations. Two derivations, one leftmost and one rightmost. Which shows ambiguity?**
+The first. The second may describe the same tree.
+
+**5. Why does intersecting a CFL with a regular language work, but not with a CFL?**
+The product needs both machines' memory. A DFA adds only finite state, which fits in the PDA's states. A second PDA needs a second independent stack, and two stacks make a Turing machine.
+
+**6. In CNF, how many steps derive a string of length 5? Why does that give decidability?**
+9. Only finitely many derivations have 9 steps, so try them all (or use CYK).
+
+**7. Your generator reports a reduce/reduce conflict. What does that tell you?**
+Two different rules match the same stack top in the same context: usually two variables that generate the same strings in the same position. Merge them or decide the difference later, semantically.
+
+**Questions to ask when reviewing AI-written parsers:** Are precedence and associativity tested with three operators? Is there left recursion in recursive descent? Are trailing tokens rejected? Is nesting depth bounded against hostile input?

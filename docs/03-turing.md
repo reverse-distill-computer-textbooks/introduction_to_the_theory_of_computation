@@ -1,100 +1,180 @@
 # Chapter 3 — The Church–Turing Thesis
 
-**All three editions (1e, 2e, 3e).**  
-**Code:** [src/ch03.rs](../src/ch03.rs) (Rust) · [python/ch03.py](../python/ch03.py) (Python)
+**Editions:** §3.1–3.3 in all three. Theorem numbers are the 3rd edition's. **Code:** [Rust](../src/ch03.rs) · [Python](../python/ch03.py)
 
-> **Big Picture:** Finite automata have fixed memory; PDAs have one restricted LIFO stack. By allowing **random-access read/write memory on an unbounded tape**, we arrive at the **Turing Machine (TM)** — a model so powerful that *every* reasonable general-purpose computing model (multitape TMs, nondeterministic TMs, RAMs, Python, Rust, lambda calculus) computes the **exact same class of languages**.
+To prove that **no program** can solve a problem, we need a definition of "program" that is exact and simple, yet as powerful as any real computer. The Turing machine is that definition. After this chapter you should be able to distinguish "answers yes correctly" from "always answers", argue that two models have the same power, and describe algorithms at the right level of detail.
 
----
+## 3.1 Turing machines
 
-## 3.1 Turing Machines
+### Why a new model
 
-### Formal Definition (Sipser Def 3.3)
-A **Turing Machine** is a 7-tuple $M = (Q, \Sigma, \Gamma, \delta, q_0, q_{\text{accept}}, q_{\text{reject}})$ where:
-1. $Q$ is a finite set of states.
-2. $\Sigma$ is the **input alphabet**, NOT containing the blank symbol $\sqcup$.
-3. $\Gamma$ is the **tape alphabet**, with $\sqcup \in \Gamma$ and $\Sigma \subseteq \Gamma$.
-4. $\delta : Q \times \Gamma \to Q \times \Gamma \times \{\text{L}, \text{R}\}$ is the transition function.
-5. $q_0 \in Q$ is the start state.
-6. $q_{\text{accept}} \in Q$ and $q_{\text{reject}} \in Q$ are the accept and reject states, with $q_{\text{accept}} \neq q_{\text{reject}}$.
+A DFA cannot count, and a PDA cannot read its stack without destroying it. A **Turing machine (TM)** has a tape it can read **and write**, a head that moves **both ways**, and unlimited room. It is $(Q, \Sigma, \Gamma, \delta, q_0, q_{accept}, q_{reject})$ with blank $\sqcup \in \Gamma - \Sigma$ and
+$$\delta : Q \times \Gamma \to Q \times \Gamma \times \{L, R\},$$
+with $q_{accept} \ne q_{reject}$. The tape has a left end (moving left there leaves the head in place). Accept and reject act **immediately**, without needing to read all input.
 
-### Configurations & Computation
-- A **configuration** $uqv$ represents: current state $q$, tape contents $uv$ (followed by infinitely many blanks), and tape head positioned on the **first symbol of $v$**.
-- **Start configuration:** $q_0 w$.
-- **Halting configurations:** Any configuration whose state is $q_{\text{accept}}$ or $q_{\text{reject}}$ (these take effect **immediately**, unlike DFAs/PDAs which wait for the end of input!).
-- Three possible outcomes on input $w$: **accept**, **reject**, or **loop forever** (never halt).
+A **configuration** $u\,q\,v$ means: tape $uv$, state $q$, head on the first symbol of $v$. It is the complete snapshot of a computation. The start is $q_0w$. Configurations reappear in the proofs of Chapters 5, 7, 8 and 9, so learn the notation now.
 
-### Turing-Recognizable vs. Turing-Decidable (CRITICAL EXAM DISTINCTION!)
-- **Turing-recognizable (recursively enumerable / r.e.):** $L = L(M)$ for some TM $M$ that accepts all $w \in L$, and either rejects *or loops* on $w \notin L$.
-- **Turing-decidable (recursive):** $L = L(M)$ for some **decider** $M$ that **halts on every input** (accepts $w \in L$, rejects $w \notin L$).
-- Every decidable language is recognizable, but (as Chapter 4 proves!) **not every recognizable language is decidable** ($A_{\text{TM}}$ is recognizable but undecidable!).
+### Three outcomes
 
-### Worked Textbook TMs (Implemented in Rust & Python!)
-1. **$M_2$ deciding $A = \{0^{2^n} \mid n \ge 0\}$:**  
-   Repeatedly sweep left-to-right across the tape crossing off every other `0` with `x`.
-   - If a sweep finds **exactly one** `0`, **accept**.
-   - If a sweep finds an **odd number $> 1$** of `0`s, **reject**.
-   - Otherwise rewind head to the left end and repeat.  
-   *Code:* `tm_power_of_two_zeros` in [ch03.rs](../src/ch03.rs) and [ch03.py](../python/ch03.py).
-2. **$M_1$ deciding $B = \{w\#w \mid w \in \{0, 1\}^*\}$:**  
-   Zig-zag back and forth matching and crossing off the first unmarked symbol before `#` with the first unmarked symbol after `#`. (Takes $O(n^2)$ time on 1 tape, vs $O(n)$ on 2 tapes — see `two_tape_ww_hash`!)
+On input $w$ a TM **accepts**, **rejects**, or **loops** (runs forever).
 
----
-
-## 3.2 Variants of Turing Machines
-
-**Robustness Theorem:** All the following variants are **equivalent in computability power** to the standard deterministic single-tape TM (they recognize the exact same class of languages, and decide the exact same class of languages!):
-
-### 1. Multitape Turing Machines (Theorem 3.13)
-A $k$-tape TM has $k$ tapes and $k$ independent heads: $\delta : Q \times \Gamma^k \to Q \times \Gamma^k \times \{\text{L}, \text{R}, \text{S}\}^k$.
-- **Simulation on 1 tape:** Concatenate all $k$ tapes onto a single tape separated by `#`: `# tape_1 # tape_2 # ... # tape_k #`. Mark each head's position using a **dotted symbol** $\dot{a}$. Each multitape step requires sweeping the single tape to read all $k$ dotted symbols, then sweeping again to update them (shifting right if a tape needs to grow).
-- *Time overhead:* $t(n)$ steps on $k$ tapes $\to O(t(n)^2)$ steps on 1 tape (polynomial — crucial for Chapter 7!).
-
-### 2. Nondeterministic Turing Machines (Theorem 3.16)
-Transition function $\delta : Q \times \Gamma \to \mathcal{P}(Q \times \Gamma \times \{\text{L}, \text{R}\})$. Accepts iff **at least one** branch in the computation tree reaches $q_{\text{accept}}$.
-- **Simulation on a Deterministic 3-Tape TM:** Use **Breadth-First Search (BFS)** — NEVER Depth-First Search (DFS)!
-  - **Why BFS and NOT DFS? (CLASSIC EXAM QUESTION!)** A branch in the NTM's tree might loop forever! DFS would get stuck down an infinite non-accepting branch and never find an accepting branch to its right. BFS explores all paths of length 1, then length 2, etc., using an address tape over $\{1, \dots, b\}^*$ (where $b$ is max branching factor) to replay paths in shortlex order.
-  - **Corollary 3.18:** A language is decidable iff some nondeterministic TM decides it (a nondeterministic *decider* halts on **all** branches, so its tree is finite and BFS halts!).
-
-### 3. Enumerators (Theorem 3.21)
-An **enumerator** is a TM with a write-only printer that outputs a (possibly infinite, possibly repeating) list of strings.
-- **Theorem 3.21:** A language $A$ is **Turing-recognizable $\iff$ some enumerator enumerates $A$**.
-  - **($\Leftarrow$) Enumerator $E \to$ Recognizer $M$:** On input $w$, run $E$; whenever $E$ prints a string equal to $w$, **accept**. (If $w \notin A$, $M$ may loop forever.)
-  - **($\Rightarrow$) Recognizer $M \to$ Enumerator $E$:** Use **dovetailing**! Let $s_1, s_2, \dots$ be $\Sigma^*$ in shortlex order. For $i = 1, 2, 3, \dots$: run $M$ for $i$ steps on each of $s_1, s_2, \dots, s_i$; print any string that accepts!
-  - **Why dovetailing?** Running $M$ to completion on $s_1$ before trying $s_2$ would hang forever if $M$ loops on $s_1$!
-- **Bonus Exam Fact (Problem 3.16):** $A$ is **decidable $\iff$** some enumerator enumerates $A$ in **strictly increasing (lexicographic/shortlex) order**!
-
----
-
-## 3.3 The Definition of Algorithm & The Church–Turing Thesis
-
-- **Hilbert's 10th Problem (1900):** Find an algorithm to test whether a multivariate polynomial has an integral root ($D = \{p \mid p \text{ has an integral root}\}$).
-  - Note: $D$ IS **Turing-recognizable** (just dovetail over all integer tuples!). In 1970, Matiyasevich proved $D$ is **undecidable**.
-- **Church–Turing Thesis:** *The intuitive notion of "algorithm" is completely captured by the formal notion of a Turing Machine.* (This is a thesis/definition connecting an informal concept to a formal one — it cannot be mathematically proved, only supported by the equivalence of all known models: TMs, $\lambda$-calculus, RAMs, Post systems, modern programming languages.)
-- **Three Levels of TM Descriptions (use High-Level on exams!):**
-  1. **Formal:** full 7-tuple and state diagram (only for tiny examples).
-  2. **Implementation-level:** English description of tape head movement and marking.
-  3. **High-level:** Algorithm pseudocode on encoded objects $\langle O \rangle$ (standard for Chapters 4–10!).
-
----
-
-## Closure Properties of Decidable & Recognizable Languages
-
-| Operation | Decidable | Turing-Recognizable |
+| Term | Requirement | Also called |
 |---|---|---|
-| Union ($A \cup B$) | **Yes** | **Yes** (run $M_1, M_2$ in parallel / dovetail!) |
-| Intersection ($A \cap B$) | **Yes** | **Yes** (run $M_1$, if accepts run $M_2$) |
-| Concatenation ($A \circ B$) | **Yes** | **Yes** (nondeterministically split $w = xy$) |
-| Star ($A^*$) | **Yes** | **Yes** (nondeterministically split $w = x_1 \dots x_k$) |
-| **Complement ($\overline{A}$)** | **Yes** (swap accept/reject) | **NO!** ($A_{\text{TM}}$ is recognizable, $\overline{A_{\text{TM}}}$ is NOT!) |
+| **Turing-recognizable** | accepts exactly the strings in $L$; may loop on others | recursively enumerable |
+| **decidable** | some TM recognizes $L$ and **halts on every input** (a **decider**) | recursive |
 
----
+This distinction is the heart of Part Two. With a mere recognizer, silence means nothing: "still running" could become "yes" at any moment. A test harness with a timeout does not turn a recognizer into a decider; it gives a third answer, "don't know".
 
-## Practice Exam Questions (with Solution Outlines)
+### An example machine
 
-1. **Q:** Why can't we prove Turing-recognizable languages are closed under union by running $M_1(w)$ to completion and then running $M_2(w)$?  
-   *Outline:* If $w \notin L(M_1)$ and $M_1$ loops forever, we would never start $M_2(w)$ even if $w \in L(M_2)$. Instead, **dovetail** (alternate 1 step of $M_1$ and 1 step of $M_2$) and accept as soon as either accepts.
-2. **Q:** Prove that a language $L$ is decidable iff an enumerator prints $L$ in strict shortlex order.  
-   *Outline:* ($\Rightarrow$) Iterate $s_1, s_2, \dots \in \Sigma^*$ in shortlex order; run decider $D(s_i)$ and print if it accepts. ($\Leftarrow$) If $L$ is finite, it is regular hence decidable. If $L$ is infinite, on input $w$, run the enumerator until it prints a string $s \ge_{\text{shortlex}} w$; accept iff $s = w$, else reject (guaranteed to halt since $L$ is infinite!).
-3. **Q:** What happens if a single-tape TM's transition function allows a `Stay` move `S`? Does that increase computability power?  
-   *Outline:* No — replace any `Stay` transition with a `Right` move to a dummy state followed by a `Left` move back to the same cell.
+$\{0^{2^n}\}$: repeatedly cross off every second 0. If exactly one 0 is left, accept; if an odd number above one, reject. Halving works exactly when the count is a power of two.
+
+```python
+def run(w, limit=10_000):
+    """Stages of the machine for 0^(2^n), acting on the tape contents."""
+    tape, steps = list(w), 0
+    while steps < limit:
+        zeros = [i for i, c in enumerate(tape) if c == "0"]
+        if len(zeros) == 1:
+            return True
+        if not zeros or len(zeros) % 2:
+            return False
+        for i in zeros[1::2]:
+            tape[i] = "x"
+        steps += 1
+
+assert [n for n in range(1, 70) if run("0" * n)] == [1, 2, 4, 8, 16, 32, 64]
+```
+
+Termination argument: each pass at least halves the number of 0s. A decider proof always needs two parts, **correct answers** and **termination**.
+
+A second classic is $\{w\#w\}$: zig-zag across the `#`, crossing off matching symbols, then check nothing is left unmatched. A single head makes it take quadratic time. Real TMs on the page also need a trick to find the left end: write a distinct mark in the first cell.
+
+## 3.2 Variants of Turing machines
+
+A definition is trustworthy if small changes do not matter. This is **robustness**. To show a variant is no stronger, **simulate** it.
+
+### Stay put and other trivia
+
+A "stay" move is a right move followed by a left move. Such additions change convenience only.
+
+### Multitape machines (Theorem 3.13)
+
+$k$ tapes with independent heads. One tape can hold all of them: `#tape1#tape2#...#`, with a dot on the symbol under each virtual head. To simulate one step: sweep once to read the dotted symbols, sweep again to update them; if a head runs into a `#`, shift everything right to make room.
+
+**Cost:** each simulated step takes time proportional to the tape used, so $t$ steps become $O(t^2)$. No change to what is computable, a polynomial change in speed. Chapter 7 relies on this.
+
+### Nondeterministic machines (Theorem 3.16)
+
+The machine has several possible moves and accepts if **some** branch accepts. A deterministic machine explores the tree of choices **breadth first**: it keeps a choice sequence such as `2,1,3` on a tape, replays that path from the start, then tries the next sequence in shortlex order.
+
+**Why not depth first?** A branch may run forever, and depth-first search would follow it and never reach an accepting branch next door.
+
+```python
+from collections import deque
+
+def bfs_accepts(start, successors, accepting, limit=10_000):
+    queue = deque([start])
+    for _ in range(limit):
+        if not queue:
+            return False
+        config = queue.popleft()
+        if accepting(config):
+            return True
+        queue.extend(successors(config))
+    return None          # unknown: ran out of budget
+
+# Every string can grow by "a" forever, or stop with "!". BFS still finds the answer.
+grow = lambda s: [] if s.endswith("!") else [s + "a", s + "!"]
+assert bfs_accepts("", grow, lambda s: s == "aaa!") is True
+assert bfs_accepts("", grow, lambda s: s == "b") is None
+```
+
+A nondeterministic **decider** halts on all branches, so its tree is finite and the simulation halts too: a language is decidable iff some nondeterministic TM decides it. **Cost:** exponential in the number of steps. Whether that is necessary is the P versus NP question.
+
+### Enumerators (Theorem 3.21)
+
+An **enumerator** is a machine that prints strings, possibly forever, possibly with repeats. A language is recognizable **iff** some enumerator prints it (hence "recursively enumerable").
+
+- Enumerator → recognizer: on input $w$, run it and accept if $w$ is ever printed.
+- Recognizer → enumerator: you cannot run $M$ on $s_1$ to completion, since it may loop. **Dovetail:** for $i = 1, 2, 3, \dots$ run $M$ for $i$ steps on each of $s_1, \dots, s_i$ and print those that accept.
+
+Dovetailing is how to run infinitely many possibly non-halting searches fairly. You will use it often.
+
+```python
+def dovetail(cost, rounds):
+    """cost(n) = steps M needs to accept n, or None if it loops."""
+    found = []
+    for i in range(1, rounds + 1):
+        for n in range(i):
+            if n not in found and cost(n) is not None and cost(n) <= i:
+                found.append(n)
+    return found
+
+loops_on_odd = lambda n: None if n % 2 else 10 - n if n < 10 else 1
+assert set(dovetail(loops_on_odd, 20)) == set(range(0, 20, 2))
+```
+
+**Equivalent models.** Random-access machines, two-stack machines, lambda calculus, and every general programming language (with unbounded memory) recognize the same class. So choose whichever is convenient.
+
+## 3.3 The definition of algorithm
+
+### Why a definition was needed
+
+In 1900 Hilbert asked for "a process" to decide whether a polynomial with integer coefficients has an integer root. As long as "process" is informal, you can exhibit one but never prove none exists. Church (lambda calculus) and Turing (machines) gave formal definitions in 1936, and they coincide.
+
+The **Church–Turing thesis**: anything we would intuitively call an algorithm can be carried out by a Turing machine. It is not a theorem, because one side is informal. It is supported by every proposed model turning out equivalent. It says nothing about **speed** (quantum computers do not break it, though they may be faster for some problems).
+
+With the definition, Hilbert's problem was settled in 1970 (Matiyasevich, building on Davis, Putnam and Robinson): **no algorithm exists**. The set of polynomials with integer roots is recognizable (try all integer tuples) but not decidable. For one variable it is decidable, since roots are bounded by the coefficients:
+
+```python
+def has_integer_root(coefficients):          # highest degree first
+    bound = sum(abs(c) for c in coefficients) // abs(coefficients[0]) + 1
+    value = lambda x: sum(c * x**k for k, c in enumerate(reversed(coefficients)))
+    return any(value(x) == 0 for x in range(-bound, bound + 1))
+
+assert has_integer_root([1, -5, 6]) and not has_integer_root([1, 0, 1])
+```
+
+The bound is what turns an endless search into a decider. With several variables no computable bound exists.
+
+### Three levels of description
+
+| Level | Says | Use it |
+|---|---|---|
+| formal | every state and transition | tiny examples, a few exam questions |
+| implementation | head movements and tape marks, in words | showing a TM can do a basic thing |
+| high level | algorithm on encoded objects | almost everything from Chapter 4 on |
+
+A high-level description begins "$M$ = on input $\langle G \rangle$:" and lists numbered stages. It may encode any finite object, run another machine as a subroutine, and check that input is well formed (rejecting if not). It must not contain a step that cannot be done in finite time, such as "check all integers; if none works, reject".
+
+### Experiments to run with your AI
+
+Predict first.
+
+1. *"Write a TM simulator and the transition table for $\{0^{2^n}\}$; print every configuration for 0000."* Predict the number of steps.
+2. *"Simulate a nondeterministic machine depth-first and breadth-first where one branch loops."* Predict which finishes.
+3. *"Here is a machine description: 'try every integer value of x; if one is a root accept, otherwise reject'. Is it a decider?"* Predict the AI's objection.
+4. *"Show that a machine with two stacks can simulate a TM tape."* Predict what each stack holds.
+
+## Exam practice and answers
+
+**1. Give the configuration after $u\,a\,q\,b\,v$ if $\delta(q, b) = (r, c, L)$.**
+$u\,r\,a\,c\,v$: write $c$, then move left onto $a$.
+
+**2. Show recognizable languages are closed under union.**
+On input $w$ run $M_1$ and $M_2$ **alternately**, one step each; accept if either accepts. Running $M_1$ to completion first fails when it loops on a string that $M_2$ accepts.
+
+**3. Is closure under intersection also tricky?**
+No: both must accept, so running them in sequence works. If $M_1$ loops, the string is not in the intersection and looping is allowed.
+
+**4. Show decidable languages are closed under complement. Why does the same trick fail for recognizers?**
+Swap accept and reject; a decider always reaches one of them. A recognizer may loop, and swapping leaves looping as looping.
+
+**5. Show: $L$ is decidable iff some enumerator prints it in shortlex order.**
+(⇒) Test each string in shortlex order with the decider and print the accepted ones. (⇐) If $L$ is finite it is decidable by a table. Otherwise run the enumerator until it prints something at or after $w$ in order; accept iff $w$ was printed. It halts because $L$ is infinite.
+
+**6. A "TM" may only move right or stay put. What can it recognize?**
+Only regular languages. It can never return to a cell it has left, so what it writes behind the head is useless, and what it writes under the head can be remembered in the state. That leaves a finite-memory machine reading left to right.
+
+**Questions to ask when reviewing AI-written code:** Does every loop have a termination argument, or a budget that is reported as "unknown"? Could a search follow one infinite branch and starve the others? Is a timeout being treated as "no"?

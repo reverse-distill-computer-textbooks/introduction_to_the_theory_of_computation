@@ -1,86 +1,180 @@
 # Chapter 6 — Advanced Topics in Computability Theory
 
-**All three editions (1e, 2e, 3e).**  
-**Code:** [src/ch06.rs](../src/ch06.rs) (Rust) · [python/ch06.py](../python/ch06.py) (Python)
+**Editions:** §6.1–6.4 in all three. Often instructor-assigned. Theorem numbers are the 3rd edition's. **Code:** [Rust](../src/ch06.rs) · [Python](../python/ch06.py)
 
-> **Big Picture:** Chapter 6 explores four deep consequences of computability theory: (1) programs can inspect their own source code (**Recursion Theorem**), (2) formal arithmetic is inherently incomplete (**Gödel's Incompleteness Theorem**), (3) undecidable problems form an infinite hierarchy of hardness (**Turing Reducibility & Oracles**), and (4) randomness can be defined via shortest program length (**Kolmogorov Complexity**).
+Four ideas that follow from computability: programs can use their own source; truth in arithmetic cannot be mechanized; some undecidable problems are harder than others; and "information content" can be defined, but not computed. After this chapter you should be able to use self-reference in a proof and say precisely what incompleteness does and does not claim.
 
----
+## 6.1 The recursion theorem
 
-## 6.1 The Recursion Theorem (Self-Reference)
+### The puzzle
 
-### Lemma 6.1 (`SELF`) & Theorem 6.3 (The Recursion Theorem)
-- **Lemma 6.1 (Quine / `SELF`):** There exists a TM `SELF` that ignores its input, prints its own description $\langle \text{SELF} \rangle$, and halts!
-  - **How it works (2-part trick):** Split `SELF` into two parts $A$ and $B$:
-    - $A$ simply prints $\langle B \rangle$ onto the tape and passes control to $B$.
-    - $B$ reads whatever description $\langle X \rangle$ is on the tape, computes $q(\langle X \rangle)$ (the description of a machine that prints $\langle X \rangle$), and outputs $\langle q(\langle X \rangle), X \rangle$.
-    - Running $A$ then $B$ outputs $\langle A, B \rangle = \langle \text{SELF} \rangle$!
-  - *Code:* `self_reproducing_string` in [ch06.rs](../src/ch06.rs) and [ch06.py](../python/ch06.py).
-- **Theorem 6.3 (Recursion Theorem):** Let $T$ be any TM that computes a function $t : \Sigma^* \times \Sigma^* \to \Sigma^*$. Then there exists a TM $R$ computing $r(w) = t(\langle R \rangle, w)$.
-  - **In plain English:** When designing a Turing Machine $R$, you are **legally allowed** to include the instruction *"Obtain my own description $\langle R \rangle$"* as a built-in step!
+Can a machine print its own description? It seems to need a copy of itself inside itself, and that copy another copy. The way out is to store the text **once** and use it **twice**: once as code, once as data.
 
-### Killer Exam Applications of the Recursion Theorem
-1. **3-Line Proof that $A_{\text{TM}}$ is Undecidable (Theorem 6.5):**  
-   Assume $H$ decides $A_{\text{TM}}$. Define TM $B$ on input $w$: (1) Obtain own description $\langle B \rangle$. (2) Run $H(\langle B, w \rangle)$. (3) Do the opposite! Contradiction!
-2. **$MIN_{\text{TM}} = \{\langle M \rangle \mid M \text{ is a minimal-length TM for } L(M)\}$ is NOT Turing-Recognizable (Theorem 6.7):**  
-   Suppose enumerator $E$ enumerates $MIN_{\text{TM}}$. Build TM $C$: (1) Obtain own description $\langle C \rangle$. (2) Run $E$ until it prints some TM $\langle D \rangle$ with $|\langle D \rangle| > |\langle C \rangle|$. (3) Simulate $D$ on input $w$. Then $L(C) = L(D)$, contradicting that $D$ was minimal!
-3. **Fixed-Point Theorem (Theorem 6.8):** For every computable function $t : \Sigma^* \to \Sigma^*$, there exists a TM $F$ such that $L(F) = L(t(\langle F \rangle))$.
+**Lemma 6.1:** there is a computable $q$ with $q(w)$ = the description of a machine that prints $w$.
 
----
+`SELF` has two parts. $A$ = "print $\langle B\rangle$". $B$ = "read the string $s$ on the tape; print $q(s)$ followed by $s$". $A$ is $q(\langle B\rangle)$, so $B$ can reconstruct $A$ from what it reads: no circularity, because $B$ is written first and $A$ is derived from it.
 
-## 6.2 Decidability of Logical Theories
+```python
+source = 's = %r\nprint(s %% s)'
+program = source % source
 
-### Models, Sentences, and Theories
-- A **model** $\mathcal{M} = (U, R_1, \dots, R_k)$ consists of a universe $U$ and relations/functions.
-- The **theory** $\text{Th}(\mathcal{M})$ is the set of all **true first-order sentences** (formulas with no free variables, using $\forall, \exists, \land, \lor, \neg, =$) in model $\mathcal{M}$.
+import contextlib, io
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    exec(program)
+assert out.getvalue() == program + "\n"
+```
 
-### The Dramatic Boundary Between `+` and `+, ×` (EXAM CLASSIC!)
-| Theory | Structure | Decidable? | Why? |
-|---|---|---|---|
-| **$\text{Th}(\mathbb{N}, +)$** (Presburger Arithmetic, Thm 6.12) | Natural numbers with **addition only** | **DECIDABLE!** | Encode addition as a finite automaton (DFA) on base-2 column vectors; use DFA closure ($\cap, \overline{\cdot}$, projection/NFA) to eliminate $\exists$ and $\forall$ quantifiers! |
-| **$\text{Th}(\mathbb{N}, +, \times)$** (Peano Arithmetic, Thm 6.13) | Natural numbers with **addition AND multiplication** | **UNDECIDABLE!** | With both $+$ and $\times$, you can encode TM computation histories as arithmetic formulas, reducing $A_{\text{TM}}$ to $\text{Th}(\mathbb{N}, +, \times)$! |
+`s` is used twice: as the template and as the value inserted into it.
 
-- *Code:* `eval_fo_mod` in [ch06.rs](../src/ch06.rs) and [ch06.py](../python/ch06.py) decides first-order sentences over finite additive structures $(\mathbb{Z}_m, +)$.
+### The theorem (Theorem 6.3)
 
-### Gödel's Incompleteness Theorem (Theorem 6.16)
-A proof system is **sound** (proves only true statements) and **complete** (proves all true statements).
-- **Theorem 6.16:** Every sound, computably verifiable proof system for $\text{Th}(\mathbb{N}, +, \times)$ is **incomplete** — there exist true sentences in $\text{Th}(\mathbb{N}, +, \times)$ that have **no proof**!
-- *Proof idea (2 lines):* If a sound proof system were complete, we could decide $\text{Th}(\mathbb{N}, +, \times)$ by enumerating all valid proofs until we find a proof of either $\phi$ or $\neg \phi$. That contradicts Theorem 6.13!
+For any computable $t(x, w)$ there is a machine $R$ with $r(w) = t(\langle R\rangle, w)$. In words: **any machine may begin with "obtain my own description"**, and then do anything with it.
 
----
+Uses:
 
-## 6.3 Turing Reducibility ($\le_T$) and Oracles
+- **$A_{TM}$ is undecidable, in three lines** (6.5). Given a decider $H$, let $B$ on input $w$ obtain $\langle B\rangle$, run $H(\langle B, w\rangle)$, and do the opposite.
+- **$MIN_{TM}$ is not recognizable** (6.7). $MIN_{TM}$ is the set of TMs with no shorter equivalent. Given an enumerator for it, let $C$ obtain $\langle C\rangle$, run the enumerator until a machine $D$ with a longer description appears, then behave as $D$. $C$ is shorter than $D$ and equivalent: contradiction.
+- **Fixed points** (6.8): for any computable transformation $t$ of descriptions, some $F$ is equivalent to $t(\langle F\rangle)$. No program rewriter changes the behavior of **every** program.
 
-- An **oracle** for language $B$ is a black-box device that answers membership queries "$x \in B$?" in a single step. Write $M^B$ for an oracle TM with oracle $B$.
-- **$A$ is Turing reducible to $B$** ($A \le_T B$) if $A$ is **decidable relative to $B$** (some oracle decider $M^B$ decides $A$).
-- **Key Difference from Mapping Reducibility ($\le_m$):**
-  - $A \le_m B \implies A \le_T B$, but the converse is **FALSE**!
-  - Example: $\overline{A_{\text{TM}}} \le_T A_{\text{TM}}$ (query oracle once and flip the answer!), whereas $\overline{A_{\text{TM}}} \not\le_m A_{\text{TM}}$ (since $A_{\text{TM}}$ is recognizable and $\overline{A_{\text{TM}}}$ is not).
-- **The Arithmetic Hierarchy:** Even with an oracle for $A_{\text{TM}}$, the halting problem for oracle machines $A_{\text{TM}}^{A_{\text{TM}}}$ is STILL undecidable relative to $A_{\text{TM}}$! There is an infinite hierarchy of strictly harder undecidable problems.
+Why care: self-replicating programs are not magic, and any defense that assumes "a program cannot know its own code" is wrong.
 
----
+## 6.2 Decidability of logical theories
 
-## 6.4 A Definition of Information (Kolmogorov Complexity)
+### Language and models
 
-### Formal Definition (Sipser Def 6.22)
-The **minimal description** $d(x)$ of a binary string $x$ is the shortest string $\langle M, w \rangle$ such that TM $M$ on input $w$ outputs $x$ and halts. The **descriptive (Kolmogorov) complexity** of $x$ is:
-$$K(x) = |d(x)|$$
+A formula uses relation symbols, $\land, \lor, \neg$, and quantifiers $\forall, \exists$ over individuals. A **sentence** has no free variables, so it is true or false once we fix a **model**: a universe plus meanings for the symbols. $Th(M)$ is the set of sentences true in $M$.
 
-### Key Theorems (Exam Favorites!)
-1. **Invariance / Upper Bound (Theorem 6.23):** $\exists c$ such that $\forall x,\; K(x) \le |x| + c$ (hardcode $x$ in a "print input" machine).
-2. **Repeated patterns compress (Theorem 6.24):** $K(xx) \le K(x) + c$.
-3. **Incompressible strings ALWAYS exist (Theorem 6.26):** A string $x$ is **$c$-compressible** if $K(x) \le |x| - c$, and **incompressible** if $K(x) \ge |x|$.
-   - *Pigeonhole proof:* There are $2^n$ binary strings of length $n$, but only $1 + 2 + 4 + \dots + 2^{n-1} = 2^n - 1$ descriptions of length $< n$. Therefore, at least one string of every length $n$ is **incompressible**! (In fact, $> 1 - 2^{-c}$ of all strings cannot be compressed by $c$ bits.)
-4. **$K(x)$ is UNCOMPUTABLE (Theorem 6.27):** If a TM could compute $K(x)$, we could write a short program that enumerates strings until it finds one with $K(x) > 1000000$ and prints it — giving a short description of a string with huge Kolmogorov complexity (Berry's Paradox)!
-- *Code:* `binary_strings_up_to`, `cantor_pair`/`cantor_unpair`, and `run_length_encode` (an explicit computable *upper bound* on compressibility — NOT $K(x)$!) in [ch06.rs](../src/ch06.rs) and [ch06.py](../python/ch06.py).
+The same sentence, $\forall x\, \exists y\, (y < x)$, is false in $(\mathbb{N}, <)$ and true in $(\mathbb{Z}, <)$.
 
----
+Over a **finite** model every sentence is decidable by trying all values:
 
-## Practice Exam Questions (with Solution Outlines)
+```python
+def holds(prefix, body, universe, values=()):
+    if not prefix:
+        return body(*values)
+    quantify = all if prefix[0] == "A" else any
+    return quantify(holds(prefix[1:], body, universe, values + (v,)) for v in universe)
 
-1. **Q:** Why does $\overline{A_{\text{TM}}} \le_T A_{\text{TM}}$ hold, while $\overline{A_{\text{TM}}} \le_m A_{\text{TM}}$ fails?  
-   *Outline:* An oracle TM can call $A_{\text{TM}}$ and negate its answer. A mapping reduction cannot negate the answer; if $\overline{A_{\text{TM}}} \le_m A_{\text{TM}}$, then recognizability of $A_{\text{TM}}$ would force $\overline{A_{\text{TM}}}$ to be recognizable (contradiction).
-2. **Q:** Use the Recursion Theorem to show that $E_{\text{TM}}$ is undecidable.  
-   *Outline:* Suppose $R$ decides $E_{\text{TM}}$. Build TM $B$: obtain $\langle B \rangle$; run $R(\langle B \rangle)$; if $R$ accepts ($L(B)=\emptyset$), accept $w$; if $R$ rejects, reject $w$. If $L(B)=\emptyset$ then $B$ accepts everything (contradiction); if $L(B)\neq\emptyset$ then $B$ rejects everything (contradiction).
-3. **Q:** At least what fraction of all $n$-bit strings satisfy $K(x) \ge n - 10$?  
-   *Outline:* At most $2^{n-10} - 1$ descriptions have length $< n - 10$, so at least $1 - 2^{-10} > 99.9\%$ of $n$-bit strings cannot be compressed by even 10 bits!
+# "every x has an additive inverse": true modulo 5, false for {0..4} with ordinary +
+assert holds("AE", lambda x, y: (x + y) % 5 == 0, range(5))
+assert not holds("AE", lambda x, y: x + y == 0, range(5))
+```
+
+The problem is infinite universes, where trying all values never ends.
+
+### Addition is decidable (Theorem 6.12)
+
+$Th(\mathbb{N}, +)$ is decidable. Idea: write numbers in binary and read several numbers **column by column**, one bit of each per symbol. A DFA can check $x + y = z$ by remembering the carry. Then:
+
+- $\land, \lor, \neg$ use closure under intersection, union and complement;
+- $\exists x$ **deletes** the $x$ track, and the NFA guesses its bits;
+- $\forall x$ is $\neg \exists x \neg$.
+
+Peel quantifiers until none remain and check whether the automaton accepts. It is Chapter 1 doing logic. The cost can be enormous (each complement may determinize), yet this idea powers practical arithmetic solvers in verification tools.
+
+### Adding multiplication destroys it (Theorem 6.13)
+
+$Th(\mathbb{N}, +, \times)$ is **undecidable**: with both operations one can write a formula $\phi_{M,w}$ saying "some number encodes an accepting computation history of $M$ on $w$". Deciding the sentence $\exists x\, \phi_{M,w}$ would decide $A_{TM}$.
+
+### Incompleteness
+
+Take a proof system where proofs are finite strings that a machine can check, and which is **sound** (proves only true statements).
+
+- The provable statements are **recognizable**: enumerate all strings and check each as a proof (6.15).
+- **Theorem 6.16:** some true sentence of $Th(\mathbb{N},+,\times)$ is unprovable. Otherwise, for any $\phi$, search for a proof of $\phi$ or of $\neg\phi$; one must appear, giving a decider.
+
+A concrete one (6.17): using the recursion theorem, a sentence that says of itself "I am not provable". If it were provable it would be false, contradicting soundness; so it is unprovable, hence true.
+
+**What it does not say:** not that truth is relative, not that a given conjecture is unprovable, not that stronger axioms cannot prove that sentence. It says every sound mechanical system misses some truth.
+
+## 6.3 Turing reducibility
+
+### Oracles
+
+To compare **unsolvable** problems, grant a free answer box. An **oracle** for $B$ answers "is $x \in B$?" in one step; $M^B$ is an oracle TM. $A$ is **Turing reducible** to $B$, $A \le_T B$, if some $M^B$ decides $A$.
+
+Example (6.19): with an oracle for $A_{TM}$, decide $E_{TM}$. Build $N$ that ignores its input and searches all strings for one $M$ accepts, accepting if found. Ask the oracle about $\langle N, 0\rangle$; answer the opposite.
+
+| | $\le_m$ | $\le_T$ |
+|---|---|---|
+| queries | one, at the end | many, adaptive |
+| may negate the answer | no | yes |
+| preserves decidability | yes | yes (6.21) |
+| preserves recognizability | yes | **no** |
+
+$\overline{A_{TM}} \le_T A_{TM}$ but not $\le_m$.
+
+Even with an $A_{TM}$ oracle, the acceptance problem for oracle machines that use it is undecidable, by the same diagonalization. So there is an endless ladder of harder problems.
+
+```python
+def decide_not_in(oracle, x):
+    return not oracle(x)        # a Turing reduction from the complement
+
+evens = lambda x: x % 2 == 0
+assert [x for x in range(6) if decide_not_in(evens, x)] == [1, 3, 5]
+```
+
+## 6.4 A definition of information
+
+### The idea
+
+$0101\ldots01$ (a million bits) and a million coin flips have the same length but not the same information: one is described in a sentence. Define the **minimal description** $d(x)$ as the shortest $\langle M, w\rangle$ such that $M$ on $w$ halts with $x$ on its tape, and $K(x) = |d(x)|$, the **descriptive (Kolmogorov) complexity**.
+
+- $K(x) \le |x| + c$ (6.24): a fixed machine that does nothing, with $x$ as input.
+- $K(xx) \le K(x) + c$ (6.25): "produce $x$, then repeat it".
+- $K(xy) \le 2K(x) + K(y) + c$ (6.26): the factor 2 pays for marking where the first description ends. It can be improved to about $K(x) + 2\log K(x) + K(y)$, but plain $K(x)+K(y)+c$ is **false**.
+- **Invariance** (6.27): choosing another programming language changes $K$ by at most a constant, the length of an interpreter.
+
+### Incompressible strings
+
+$x$ is **$c$-compressible** if $K(x) \le |x| - c$, and **incompressible** if it is not compressible by 1. There are $2^n$ strings of length $n$ but only $2^n - 1$ descriptions shorter than $n$ (counting the empty one). So **every length has an incompressible string** (6.29), and at most a fraction $2^{1-c}$ of strings can be compressed by $c$ bits.
+
+Hence no lossless compressor shrinks every input.
+
+```python
+import os, zlib
+repetitive = b"01" * 5000
+random_bytes = os.urandom(10_000)
+assert len(zlib.compress(repetitive, 9)) < 100
+assert len(zlib.compress(random_bytes, 9)) > len(random_bytes)
+```
+
+A compressor gives an **upper bound** on $K$ (plus the decompressor's size), never $K$ itself. A pseudorandom generator's output looks incompressible to zlib but has tiny $K$: a short seed and program.
+
+### $K$ is not computable
+
+If it were, the program "print the first string with $K(x) > 10^9$" would be a short description of a string with no short description (Berry's paradox). So you can show a string is simple by exhibiting a program, but not certify in general that it is random.
+
+**Why care:** "random" becomes a property of a single string; incompressibility gives slick counting proofs; and it explains why no tool can find the smallest program for a behavior.
+
+### Experiments to run with your AI
+
+Predict first.
+
+1. *"Write a quine in two languages and label which part is data and which is code."*
+2. *"Compress 1 MB of digits of pi, of random bytes, and of repeated text."* Predict the ratios and explain the pi result.
+3. *"Build the DFA that checks $x+y=z$ reading bits least significant first."* Predict the number of states.
+4. *"State Gödel's first incompleteness theorem, then list three common overstatements."* Check them against §6.2.
+
+## Exam practice and answers
+
+**1. Why is $\overline{A_{TM}} \le_T A_{TM}$ but not $\le_m$?**
+One query and a negation suffice. A mapping reduction cannot negate; it would make $\overline{A_{TM}}$ recognizable.
+
+**2. Use the recursion theorem to show $E_{TM}$ is undecidable.**
+Given decider $R$, let $B$ obtain $\langle B\rangle$ and run $R$ on it: if $R$ says "empty", accept the input; else reject. Either answer of $R$ is wrong.
+
+**3. What fraction of $n$-bit strings have $K(x) \ge n - 10$?**
+Descriptions shorter than $n-10$ number at most $2^{n-10}-1$, so more than $1 - 2^{-10}$.
+
+**4. Is $\forall x\,\exists y\,(x + x = y)$ true in $(\mathbb{N},+)$? And with $x$ and $y$ swapped in the equation?**
+The first is true. $\forall x\, \exists y\, (y+y = x)$ is false (take $x=1$).
+
+**5. Does $A \le_T B$ with $B$ recognizable imply $A$ recognizable?**
+No: $\overline{A_{TM}} \le_T A_{TM}$.
+
+**6. Could a sound proof system for arithmetic be complete if we add the unprovable sentence as an axiom?**
+No. The new system is still mechanical and sound, so the theorem applies again and yields another sentence.
+
+**Questions to ask when reviewing AI claims:** Is "compressed size" being presented as true complexity? Is incompleteness being invoked for a question that is actually decidable? Are free variables hiding in a statement called true or false?

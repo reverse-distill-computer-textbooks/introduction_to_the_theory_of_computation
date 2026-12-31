@@ -1,117 +1,170 @@
 # Chapter 8 — Space Complexity
 
-**All three editions (1e, 2e, 3e).**  
-**Code:** [src/ch08.rs](../src/ch08.rs) (Rust) · [python/ch08.py](../python/ch08.py) (Python)
+**Editions:** §8.1–8.6 in all three. Theorem numbers are the 3rd edition's. **Code:** [Rust](../src/ch08.rs) · [Python](../python/ch08.py)
 
-> **Big Picture:** Unlike time, **memory (space) is reusable**! You can erase a work tape and reuse the same cells over and over. This single physical fact makes space complexity behave radically differently from time complexity:
-> - **Savitch's Theorem:** Nondeterminism only costs a **quadratic** factor in space ($\text{PSPACE} = \text{NPSPACE}$), NOT exponential!
-> - **Immerman–Szelepcsényi Theorem:** Nondeterministic space IS closed under complement ($\text{NL} = \text{coNL}$)!
+Time is spent; memory can be **reused**. That one fact changes the theory: nondeterminism becomes cheap, and nondeterministic space is closed under complement. After this chapter you should be able to bound the memory of a recursive algorithm, recognize problems about games as PSPACE-complete, and design algorithms that use only a few pointers.
 
----
+**Definitions.** $SPACE(f(n))$: decided by a deterministic TM using $O(f(n))$ cells. $NSPACE(f(n))$: nondeterministic, $O(f(n))$ on **every** branch. For $f(n) \ge n$ one tape holds both input and work.
 
-## 8.1 Space Complexity & Savitch's Theorem
+A basic count used everywhere: a machine using $f(n)$ cells has $2^{O(f(n))}$ configurations, so a halting one runs at most $2^{O(f(n))}$ steps.
 
-### Formal Definitions (Sipser Def 8.1–8.2)
-- $\text{SPACE}(f(n))$: languages decided by a deterministic TM scanning at most $O(f(n))$ tape cells.
-- $\text{NSPACE}(f(n))$: languages decided by a nondeterministic TM scanning at most $O(f(n))$ cells on every branch.
-- **Configuration count bound:** A TM using $f(n)$ space has at most $2^{O(f(n))}$ distinct configurations (assuming $f(n) \ge \log n$). Therefore, any halting $f(n)$-space TM runs in at most $2^{O(f(n))}$ time!
+SAT is in $SPACE(n)$: try every assignment, overwriting the previous one. Exponential time, linear space.
 
-### Theorem 8.5 (Savitch's Theorem — HUGE EXAM FAVORITE!)
-For any function $f : \mathbb{N} \to \mathbb{R}^+$ with $f(n) \ge n$ (actually even $f(n) \ge \log n$!):
-$$\text{NSPACE}(f(n)) \subseteq \text{SPACE}\bigl(f(n)^2\bigr)$$
+## 8.1 Savitch's theorem
 
-**Proof Blueprint (`CAN-YIELD` Divide-and-Conquer):**
-Given NTM $N$ using $f(n)$ space, we want to test if $c_{\text{start}}$ can reach $c_{\text{accept}}$ in at most $t = 2^{d f(n)}$ steps. Define recursive procedure $\text{CANYIELD}(c_1, c_2, t)$:
-1. If $t = 1$: accept iff $c_1 = c_2$ or $c_1$ directly yields $c_2$ in 1 step of $N$.
-2. If $t > 1$: loop over **every** possible midpoint configuration $c_m$ of size $f(n)$:
-   - Recursively test $\text{CANYIELD}(c_1, c_m, \lfloor t/2 \rfloor)$.
-   - **Reuse the same stack space!** If true, recursively test $\text{CANYIELD}(c_m, c_2, \lceil t/2 \rceil)$.
-   - If both return true, accept!
-3. **Space analysis:** Recursion depth is $\log_2(2^{d f(n)}) = O(f(n))$. Each stack frame stores one configuration $c_m$ of size $O(f(n))$. Total space = $O(f(n)) \times O(f(n)) = O(f(n)^2)$! $\blacksquare$
+**Theorem 8.5:** $NSPACE(f(n)) \subseteq SPACE(f(n)^2)$ for $f(n) \ge n$. (The same holds down to $\log n$ with a read-only input tape.)
 
-*Code:* `reach_within` in [ch08.rs](../src/ch08.rs) and [ch08.py](../python/ch08.py).
+The naive simulation, trying each branch, needs to remember $2^{O(f(n))}$ choices. Instead ask a different question: can configuration $c_1$ reach $c_2$ within $t$ steps?
 
----
+CANYIELD$(c_1, c_2, t)$: if $t = 1$, check equality or one step. Otherwise for **every** configuration $m$: ask CANYIELD$(c_1, m, t/2)$, then, **reusing the space**, CANYIELD$(m, c_2, t/2)$.
 
-## 8.2 The Class PSPACE
+Depth is $\log t = O(f(n))$, each frame stores one configuration of $O(f(n))$ bits: total $O(f(n)^2)$.
 
-$$\text{PSPACE} = \bigcup_{k \ge 1} \text{SPACE}(n^k) = \bigcup_{k \ge 1} \text{NSPACE}(n^k) = \text{NPSPACE}$$
-- **Master Inclusion Chain (MEMORIZE THIS!):**
-  $$\text{L} \subseteq \text{NL} = \text{coNL} \subseteq \text{P} \subseteq \text{NP} \subseteq \text{PSPACE} = \text{NPSPACE} \subseteq \text{EXPTIME}$$
-- **Why $\text{NP} \subseteq \text{PSPACE}$?** Given an NP verifier, iterate over all $2^{n^k}$ certificates one by one, **reusing the same $O(n^k)$ space** for each certificate!
-- **Why $\text{PSPACE} \subseteq \text{EXPTIME}$?** A polynomial-space TM has at most $2^{O(n^k)}$ configurations, so any decider must halt in exponential time.
-- **Note:** We know $\text{L} \subsetneq \text{PSPACE}$ and $\text{P} \subsetneq \text{EXPTIME}$ (by the Hierarchy Theorems in Ch 9!), so at least one inclusion in the chain is strict — we just don't know *which* ones!
+```python
+def reaches(nodes, edges, a, b, t, depth=0, peak=None):
+    peak[0] = max(peak[0], depth)
+    if t <= 1:
+        return a == b or (a, b) in edges
+    return any(reaches(nodes, edges, a, m, t // 2, depth + 1, peak)
+               and reaches(nodes, edges, m, b, t - t // 2, depth + 1, peak) for m in nodes)
 
----
+nodes = range(9)
+edges = {(i, i + 1) for i in range(8)}
+peak = [0]
+assert reaches(nodes, edges, 0, 8, 8, peak=peak) and peak[0] == 3   # depth log2(8)
+assert not reaches(nodes, edges, 8, 0, 8, peak=[0])
+```
 
-## 8.3 PSPACE-Completeness
+**Cost:** far more time than breadth-first search, far less memory. BFS stores every visited node. (If the machine's bound $f(n)$ cannot be computed, try $f = 1, 2, 3, \dots$ in turn.)
 
-A language $B$ is **PSPACE-complete** if:
-1. $B \in \text{PSPACE}$, AND
-2. Every $A \in \text{PSPACE}$ is polynomial-time reducible to $B$ ($A \le_P B$). *(Why $\le_P$ and not $\le_{\text{PSPACE}}$? Because a PSPACE reduction would be too powerful — every nontrivial language in PSPACE would become PSPACE-complete!)*
+## 8.2 The class PSPACE
 
-### Theorem 8.9: $TQBF$ is PSPACE-Complete!
-$$TQBF = \{\langle \phi \rangle \mid \phi \text{ is a true fully quantified Boolean formula}\}$$
-Example: $\forall x \exists y [(x \lor y) \land (\neg x \lor \neg y)] \in TQBF$ (choose $y = \neg x$).
-- **In PSPACE:** Recursively strip quantifiers: for $\exists x\, \psi$, try $x=0$ then $x=1$ (reusing space!); for $\forall x\, \psi$, verify both $x=0$ and $x=1$. Recursion depth = number of variables $m \le n$.  
-  *Code:* `eval_tqbf` in [ch08.rs](../src/ch08.rs) and [ch08.py](../python/ch08.py).
-- **PSPACE-hard (Savitch-style formula!):** Express $\phi_{c_1, c_2, t}$ ("$c_1$ yields $c_2$ in $\le t$ steps") recursively!
-  - Naive doubling $\exists c_m (\phi_{c_1, c_m, t/2} \land \phi_{c_m, c_2, t/2})$ blows up formula size exponentially!
-  - **Clever $\forall$-trick (keeps formula size $O(f(n)^2)$!):**
-    $$\phi_{c_1, c_2, t} \equiv \exists c_m\, \forall c_3\, \forall c_4\, \Bigl[\bigl((c_3 = c_1 \land c_4 = c_m) \lor (c_3 = c_m \land c_4 = c_2)\bigr) \to \phi_{c_3, c_4, t/2}\Bigr]$$
-    Only **one** recursive call per level $\implies$ polynomial formula size! $\blacksquare$
+$$PSPACE = \bigcup_k SPACE(n^k)$$
 
-### Games & Automata in PSPACE
-- **$FORMULA\text{-}GAME$ (Thm 8.11):** Two players (E and A) alternate picking truth values for $\exists x_1 \forall x_2 \dots \psi$; Player E has a winning strategy $\iff \phi \in TQBF$ (**PSPACE-complete**).
-- **$GG$ (Generalized Geography, Thm 8.14):** Two players alternate extending a simple path in a directed graph; first player stuck loses (**PSPACE-complete** via reduction from $FORMULA\text{-}GAME$).
-- **$ALL_{\text{NFA}} = \{\langle N \rangle \mid L(N) = \Sigma^*\}$:** **PSPACE-complete** (whereas $ALL_{\text{DFA}} \in \text{P}$ and $ALL_{\text{CFG}}$ is undecidable!).
+By Savitch, $PSPACE = NPSPACE$, because squaring a polynomial is a polynomial.
 
----
+$$P \subseteq NP \subseteq PSPACE \subseteq EXPTIME$$
 
-## 8.4–8.6 The Classes L, NL, and $\text{NL} = \text{coNL}$
+- $P \subseteq PSPACE$: a machine cannot use more cells than steps.
+- $NP \subseteq PSPACE$: try all certificates in the same memory.
+- $PSPACE \subseteq EXPTIME$: configuration count.
 
-### Sublinear Space Model (Read-Only Input Tape!)
-To measure space $< n$ (like $O(\log n)$), we use a **2-tape TM**:
-- Tape 1: **read-only input tape** (does NOT count toward space!).
-- Tape 2: **read/write work tape** (ONLY cells used here count!).
-- $\text{L} = \text{SPACE}(\log n)$ (deterministic log-space — enough to store $O(1)$ pointers/counters of size $\log n$!).
-- $\text{NL} = \text{NSPACE}(\log n)$ (nondeterministic log-space).
-- **Examples:** $\{0^k 1^k\} \in \text{L}$ (two $\log n$-bit counters!). $PATH \in \text{NL}$ (guess next vertex along path using $O(\log n)$ bits for current vertex + step counter).
+$P \ne EXPTIME$ (Chapter 9), so at least one inclusion is strict; we do not know which.
 
-### Log-Space Reducibility ($\le_L$) & NL-Completeness
-- $A \le_L B$ if a **log-space transducer** (read-only input, $O(\log n)$ work tape, write-only output tape) computes $f(w)$ with $w \in A \iff f(w) \in B$.
-- **Theorem 8.23:** If $A \le_L B$ and $B \in \text{L}$, then $A \in \text{L}$. *(Subtlety: you cannot store $f(w)$ on the work tape! Instead, whenever the L-decider for $B$ asks for the $i$-th symbol of $f(w)$, re-run the transducer from scratch and discard the first $i-1$ output symbols!)*
-- **Theorem 8.25:** **$PATH$ is NL-complete!** (And $2SAT$ is also NL-complete!)
-- **Corollary 8.26:** $\text{NL} \subseteq \text{P}$ (an NL machine has only $n^{O(1)}$ configurations, so its configuration graph has polynomial size and BFS decides reachability in poly time!).
+Example: does an NFA reject some string? Guess a string one symbol at a time, storing only the current **set** of states; if it is non-accepting, accept. A shortest rejected string has length at most $2^q$, so count up to that. That places $ALL_{NFA}$ in PSPACE, although the witness may be exponentially long.
 
-### Theorem 8.27 (Immerman–Szelepcsényi Theorem): $\text{NL} = \text{coNL}$!
-**Goal:** Show $\overline{PATH} = \{\langle G, s, t \rangle \mid \text{NO path from } s \text{ to } t\} \in \text{NL}$.
+## 8.3 PSPACE-completeness
 
-**Intuition (Inductive Counting):** You only have $O(\log n)$ memory — you **cannot** store a `visited[]` array of $n$ bits! Instead, you compute the exact **count** $c_i$ = number of vertices reachable from $s$ in $\le i$ steps!
-1. Start with $c_0 = 1$ (only $s$).
-2. **Inductive step (compute $c_i$ from $c_{i-1}$):** Initialize $c_i = 0$. Loop over every candidate vertex $v \in V$:
-   - To check whether $v$ is reachable in $\le i$ steps without missing any predecessor, loop over all $u \in V$ and nondeterministically guess a path of length $\le i-1$ from $s$ to $u$.
-   - Count how many distinct $u$'s you successfully verified (`seen_prev`). If `seen_prev < c_{i-1}`, **reject this branch** (you missed a reachable vertex!).
-   - If any verified $u$ equals $v$ or has an edge $(u, v)$, increment $c_i$.
-3. **Final check (using $c_{n-1}$):** Loop over all $u \in V$, verify paths of length $\le n-1$ to $c_{n-1}$ distinct vertices; if any equals $t$, reject; if all $c_{n-1}$ verified vertices are $\neq t$, **accept**!
-- Total space: a handful of $O(\log n)$-bit counters (`i`, `v`, `u`, `c_prev`, `c_cur`, `seen_prev`)! $\blacksquare$
+$B$ is **PSPACE-complete** if $B \in PSPACE$ and every PSPACE language reduces to it in **polynomial time**. The reduction must be weaker than the class being studied, or it could solve the problem itself.
 
-*Code:* `immerman_szelepcsenyi_non_reach` in [ch08.rs](../src/ch08.rs) and [ch08.py](../python/ch08.py).
+### TQBF (Theorem 8.9)
 
----
+A **fully quantified Boolean formula** has every variable bound by $\forall$ or $\exists$. TQBF is the set of true ones. SAT is the case with only $\exists$.
 
-## Common Final Exam Pitfalls
-1. **Confusing $\text{NL} = \text{coNL}$ with $\text{NP} = \text{coNP}$:** Immerman–Szelepcsényi works for **space** (and implies $\text{NSPACE}(f(n)) = \text{coNSPACE}(f(n))$ for $f(n) \ge \log n$), NOT for time! $\text{NP} \stackrel{?}{=} \text{coNP}$ remains wide open.
-2. **Forgetting the read-only input tape** when defining $\text{L}$ and $\text{NL}$.
-3. **Using $\le_P$ for NL-completeness:** Never! Because $\text{NL} \subseteq \text{P}$, polynomial-time reductions would collapse all nontrivial problems in $\text{NL}$ into NL-complete. Always use **log-space reductions ($\le_L$)** for NL-completeness!
+**In PSPACE:** evaluate recursively, trying 0 then 1 for each variable and reusing space. Memory is linear in the number of variables.
 
----
+```python
+def value(prefix, body, chosen=()):
+    if not prefix:
+        return body(*chosen)
+    both = (value(prefix[1:], body, chosen + (b,)) for b in (False, True))
+    return all(both) if prefix[0] == "A" else any(both)
 
-## Practice Exam Questions (with Solution Outlines)
+differ = lambda x, y: x != y
+assert value("AE", differ)          # for all x there is a different y
+assert not value("EA", differ)      # no single x differs from every y
+```
 
-1. **Q:** Does Savitch's Theorem imply $\text{L} = \text{NL}$?  
-   *Outline:* **NO!** For $f(n) = \log n$, Savitch gives $\text{NL} = \text{NSPACE}(\log n) \subseteq \text{SPACE}(\log^2 n)$, which is larger than $\text{L} = \text{SPACE}(\log n)$.
-2. **Q:** Why does `eval_tqbf` use only polynomial space even though it may take exponential time?  
-   *Outline:* At any moment, only one path from root to leaf of the quantifier recursion tree is stored on the stack (depth $\le n$). When the `x = false` branch finishes, its memory is freed and reused by the `x = true` branch.
-3. **Q:** Show that $E_{\text{DFA}} \in \text{NL}$ and $EQ_{\text{DFA}} \in \text{NL}$.  
-   *Outline:* $\overline{E_{\text{DFA}}}$ is literally $PATH$ on the DFA's state graph (guess a path from $q_0$ to $F$), so $\overline{E_{\text{DFA}}} \in \text{NL}$. By Immerman–Szelepcsényi ($\text{NL} = \text{coNL}$), $E_{\text{DFA}} \in \text{NL}$! Similarly, $\overline{EQ_{\text{DFA}}}$ guesses a string leading to a disagreeing pair $(x, y)$ in the product graph in $O(\log n)$ space, so $EQ_{\text{DFA}} \in \text{coNL} = \text{NL}$!
+**Hard:** encode "$c_{start}$ reaches $c_{accept}$" as in Savitch. Writing $\exists m\,[\phi(c_1,m) \land \phi(m,c_2)]$ **doubles** the formula at each level. The trick is to use one copy for both halves:
+$$\exists m\; \forall (a,b) \in \{(c_1,m), (m,c_2)\}\; \phi_{t/2}(a,b).$$
+Now the formula grows by a fixed amount per level: polynomial overall.
+
+### Games
+
+A quantified formula is a two-player game: the $\exists$ player wants it true, the $\forall$ player false, and they pick variables in order. A **winning strategy** answers every reply of the opponent; a single winning play proves nothing. FORMULA-GAME is TQBF restated (8.11).
+
+**Generalized geography** (8.14): players extend a simple path in a directed graph; whoever cannot move loses. It is PSPACE-complete: variables become diamonds where a player chooses a side, then the $\forall$ player challenges a clause and the $\exists$ player names a true literal in it, which wins exactly if that literal's node is unused.
+
+Why care: planning against an adversary, many puzzle games and verification of concurrent systems are PSPACE-hard. Unlike NP, there is no short certificate: a strategy is a tree. A SAT solver is not enough.
+
+## 8.4 The classes L and NL
+
+### Less memory than the input
+
+To speak of $\log n$ space, give the TM a **read-only input tape**, not counted, and a counted work tape. $L = SPACE(\log n)$, $NL = NSPACE(\log n)$. $\log n$ bits hold a constant number of pointers or counters.
+
+- $\{0^k1^k\} \in L$: count both in binary.
+- $PATH \in NL$: walk the graph, storing the current node and a step counter, guessing each next node; stop after $n$ steps.
+
+A configuration now includes the input head position, so there are $n \cdot 2^{O(f(n))}$ of them.
+
+## 8.5 NL-completeness
+
+Since $NL \subseteq P$, polynomial reductions are too strong (they could solve the source). Use **log space reductions**, $\le_L$: a transducer with read-only input, $O(\log n)$ work tape and **write-only** output.
+
+**Theorem 8.23:** $A \le_L B$ and $B \in L$ imply $A \in L$. The obvious composition fails: $f(w)$ may be longer than the memory. Instead, whenever $B$'s machine wants symbol $i$ of $f(w)$, **rerun** the reduction and discard everything but that symbol. Time is traded for space.
+
+**PATH is NL-complete** (8.25): for an NL machine on $w$, output its configuration graph (nodes = configurations, edges = steps) and ask for a path from start to accept. Each edge can be decided looking at two node names.
+
+Hence **$NL \subseteq P$** (8.26). Whether $L = NL$ is open: is there a deterministic log-space path finder for directed graphs? (For **undirected** graphs there is, a 2005 result of Reingold, newer than the 1st edition.)
+
+## 8.6 NL equals coNL
+
+**Theorem 8.27 (Immerman–Szelepcsényi):** show "there is **no** path from $s$ to $t$" is in NL. A nondeterministic machine can certify that a path exists; how can it certify none does, without storing visited nodes?
+
+**Inductive counting.** Let $c_i$ be the number of nodes reachable within $i$ steps. If you **know** $c_i$, you can enumerate that set reliably: for each node guess whether it is in, verify by guessing a path, and at the end require that exactly $c_i$ were verified. A branch that missed one **rejects**, so surviving branches saw everything.
+
+From $c_i$ compute $c_{i+1}$: for each node $v$, enumerate the set of $c_i$ nodes and see whether any equals $v$ or has an edge to $v$. Start with $c_0 = 1$. After $n-1$ rounds, enumerate once more and accept if $t$ is not among them. Only a few counters are stored.
+
+The counting logic, with path guessing replaced by a lookup:
+
+```python
+def no_path(n, edges, s, t):
+    layer = {s}                       # the machine keeps only len(layer)
+    for _ in range(n - 1):
+        layer = {v for v in range(n)
+                 if v in layer or any((u, v) in edges for u in layer)}
+    return t not in layer
+
+assert no_path(4, {(0, 1), (2, 3)}, 0, 3)
+assert not no_path(4, {(0, 1), (1, 3)}, 0, 3)
+```
+
+This model shows **what** is computed, not the space bound: it stores the set, which the real machine must not.
+
+So $NL = coNL$. The time analogue, $NP = coNP$, is open.
+
+$$L \subseteq NL = coNL \subseteq P \subseteq NP \subseteq PSPACE$$
+
+and $NL \ne PSPACE$.
+
+### Experiments to run with your AI
+
+Predict first.
+
+1. *"Compare BFS and Savitch reachability on a 30-node path: peak memory and number of calls."*
+2. *"Write a QBF evaluator and return the winning strategy when true."* Predict the size of the strategy for 10 alternations.
+3. *"Process a 10 GB log to find whether any request ID appears without a response, using only constant memory."* Predict what the AI says is impossible without more memory or passes.
+4. *"Show why flipping accept and reject in an NFA-like search does not decide non-reachability."*
+
+## Exam practice and answers
+
+**1. Does Savitch give $L = NL$?**
+No, only $NL \subseteq SPACE(\log^2 n)$.
+
+**2. Why is TQBF in PSPACE yet exponential in time?**
+Only one root-to-leaf path of the recursion is stored; all $2^n$ leaves are still visited.
+
+**3. Show PSPACE is closed under complement. Why is it trivial here but not for NL?**
+A deterministic decider's answer can be flipped. NL is nondeterministic, and needs inductive counting.
+
+**4. Show that any PSPACE-hard language is NP-hard.**
+SAT is in PSPACE, so SAT $\le_P$ the language, and reductions compose.
+
+**5. Is $\forall x \exists y\,[(x \lor y)\land(\overline x \lor \overline y)]$ true?**
+Yes: the strategy is $y = \overline{x}$. With the quantifiers swapped it is false.
+
+**6. Why can't an NL machine keep a visited array?**
+It needs $n$ bits; only $O(\log n)$ are available.
+
+**Questions to ask when reviewing AI-written code:** What is the recursion depth and the size of each frame? Is something materialized that could be streamed or recomputed? For a game solver, is it proving a strategy or just finding one winning line?

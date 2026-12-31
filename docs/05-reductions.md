@@ -1,123 +1,174 @@
-# Chapter 5 — Reducibility & Rice's Theorem
+# Chapter 5 — Reducibility
 
-**All three editions (1e, 2e, 3e); 2nd edition adds important solved-problem coverage of Rice's Theorem.**  
-**Code:** [src/ch05.rs](../src/ch05.rs) (Rust) · [python/ch05.py](../python/ch05.py) (Python)
+**Editions:** §5.1–5.3 in all three. Theorem numbers are the 3rd edition's. **Code:** [Rust](../src/ch05.rs) · [Python](../python/ch05.py)
 
-> **Big Picture:** Once we know **one** problem is undecidable ($A_{\text{TM}}$), we don't need diagonalization ever again! Instead, we use **reducibility**: show that if you could solve a new problem $B$, you could use it to solve $A_{\text{TM}}$. Therefore $B$ must also be undecidable. **This is the single most tested proof technique on Theory of Computation finals.**
+Diagonalization was hard work. A **reduction** reuses it: "if I could solve $B$, I could solve $A$; nobody can solve $A$; so nobody can solve $B$." After this chapter you should be able to prove a property of programs undecidable, and recognize in seconds that a requested analysis tool cannot exist.
 
----
+## 5.1 Undecidable problems from language theory
 
-## 5.1 Undecidable Problems from Language Theory (Standard Reductions)
+### The direction
 
-### The Golden Rule of Reductions (NEVER GET THIS BACKWARDS!)
-To prove a target language $B$ is **undecidable**:
-1. **Assume for contradiction** that a decider $R$ decides $B$.
-2. **Construct a decider $S$ for a KNOWN undecidable problem** (usually $A_{\text{TM}}$, $HALT_{\text{TM}}$, or $E_{\text{TM}}$) using $R$ as a black-box subroutine!
-3. Conclude $B$ must be undecidable.
+To prove $B$ undecidable, assume a decider for $B$ and **use it to decide a known undecidable $A$**. The reduction goes from the known hard problem to the new one. Solving $A$'s instances with $B$'s solver shows $B$ is at least as hard. The other direction (using $A$ to solve $B$) shows nothing about hardness.
 
-> **Mnemonic:** Always reduce **KNOWN HARD $\longrightarrow$ TARGET** ($A_{\text{TM}} \le B$). Reducing $B \to A_{\text{TM}}$ proves NOTHING about $B$!
+### The halting problem (Theorem 5.1)
 
-### Classic Undecidability Proofs (MEMORIZE THESE 4!)
+$HALT_{TM} = \{\langle M, w\rangle : M \text{ halts on } w\}$. Given a decider $R$, decide $A_{TM}$: run $R$; if $M$ does not halt, reject; otherwise simulate $M$ on $w$, now safely, and copy its answer.
 
-#### 1. $HALT_{\text{TM}} = \{\langle M, w \rangle \mid M \text{ halts on } w\}$ (Theorem 5.1)
-Assume $R$ decides $HALT_{\text{TM}}$. Build decider $S$ for $A_{\text{TM}}$ on input $\langle M, w \rangle$:
-1. Run $R$ on $\langle M, w \rangle$. If $R$ rejects (meaning $M$ loops on $w$), **reject**.
-2. If $R$ accepts (meaning $M$ halts on $w$), **simulate $M$ on $w$** until it halts; accept if $M$ accepts, reject if $M$ rejects. $\blacksquare$
+### The wrapper pattern
 
-#### 2. $E_{\text{TM}} = \{\langle M \rangle \mid L(M) = \emptyset\}$ (Theorem 5.2)
-Assume $R$ decides $E_{\text{TM}}$. Build decider $S$ for $A_{\text{TM}}$ on input $\langle M, w \rangle$:
-1. Construct the description of a helper TM $M_1$ (with $M$ and $w$ hardcoded — **do NOT run $M$ yet!**):
-   - $M_1 = \text{"On input } x\text{:}$
-     1. If $x \neq w$, **reject**.
-     2. If $x = w$, run $M$ on $w$ and **accept** if $M$ accepts."
-   - Notice: $L(M_1) = \{w\}$ if $M$ accepts $w$, and $L(M_1) = \emptyset$ otherwise!
-2. Run $R$ on $\langle M_1 \rangle$. If $R$ accepts ($L(M_1) = \emptyset$), **reject**; if $R$ rejects ($L(M_1) \neq \emptyset$), **accept**. $\blacksquare$
+Most proofs write the **source code of a new program** that hides $M$ and $w$ inside. The new program is only written, never run.
 
-#### 3. $REGULAR_{\text{TM}} = \{\langle M \rangle \mid L(M) \text{ is regular}\}$ (Theorem 5.3)
-Assume $R$ decides $REGULAR_{\text{TM}}$. Build decider $S$ for $A_{\text{TM}}$ on input $\langle M, w \rangle$:
-1. Construct helper TM $M_2$:
-   - $M_2 = \text{"On input } x\text{:}$
-     1. If $x$ has the form $0^n 1^n$, **accept**.
-     2. Otherwise, run $M$ on $w$ and **accept** if $M$ accepts."
-   - Notice: If $M$ accepts $w$, $L(M_2) = \Sigma^*$ (**regular**!). If $M$ does not accept $w$, $L(M_2) = \{0^n 1^n\}$ (**nonregular**!).
-2. Run $R$ on $\langle M_2 \rangle$ and output its answer! $\blacksquare$
+**$E_{TM}$, is the language empty? (Theorem 5.2)** Given $\langle M,w\rangle$, write
 
-#### 4. $EQ_{\text{TM}} = \{\langle M_1, M_2 \rangle \mid L(M_1) = L(M_2)\}$ (Theorem 5.4)
-Reduce from $E_{\text{TM}}$: let $M_\emptyset$ be a fixed TM that rejects every input ($L(M_\emptyset) = \emptyset$). Then $\langle M \rangle \in E_{\text{TM}} \iff \langle M, M_\emptyset \rangle \in EQ_{\text{TM}}$. $\blacksquare$
+$M_1$ = on input $x$: if $x \ne w$, reject; else run $M$ on $w$ and accept if it does.
 
----
+$L(M_1)$ is $\{w\}$ if $M$ accepts $w$, else empty. A decider for $E_{TM}$ applied to $\langle M_1\rangle$ therefore decides $A_{TM}$ (with the answer flipped). Impossible.
 
-## Linear Bounded Automata & Computation History Reductions
+```python
+def wrap(M, w):
+    def M1(x):
+        return x == w and M(w)
+    return M1
 
-### Linear Bounded Automaton (LBA)
-An **LBA** is a Turing Machine whose tape head is **never allowed to leave the $n$-cell region containing the input** (bounded by left/right endmarkers).
-- **Theorem 5.9 ($A_{\text{LBA}}$ is DECIDABLE!):** An LBA with $q$ states, tape alphabet size $g$, and input length $n$ has at most $q \cdot n \cdot g^n$ distinct configurations. By the Pigeonhole Principle, if it runs for more than $q n g^n$ steps without halting, it **must** repeat a configuration and loop forever! Simulate for $q n g^n$ steps (or track visited configurations): if it repeats or times out, reject!  
-  *Code:* `lba_accepts` in [ch05.rs](../src/ch05.rs) and [ch05.py](../python/ch05.py).
-- **Theorem 5.10 ($E_{\text{LBA}}$ is UNDECIDABLE!):** Proved using **accepting computation histories**!
-  - An **accepting computation history** for $M$ on $w$ is a string $\# C_1 \# C_2 \# \dots \# C_\ell \#$ where $C_1 = q_0 w$, $C_\ell$ is an accepting configuration, and each $C_{i+1}$ legally follows from $C_i$ in one step of $M$.
-  - Construct an LBA $B$ that accepts input $x$ iff $x$ is a valid accepting computation history for $M$ on $w$ (easy for an LBA to check locally!). Then $L(B) = \emptyset \iff M$ does NOT accept $w$. Thus $E_{\text{LBA}}$ decides $A_{\text{TM}}$ — contradiction!
-- **Theorem 5.13 ($ALL_{\text{CFG}} = \{\langle G \rangle \mid L(G) = \Sigma^*\}$ is UNDECIDABLE!):**  
-  Construct a CFG $G$ generating **all strings that are NOT valid accepting computation histories** for $M$ on $w$ (reverse every other configuration $C_2^{\mathcal{R}}, C_4^{\mathcal{R}}, \dots$ so a PDA/CFG can spot any mismatch between $C_i$ and $C_{i+1}^{\mathcal{R}}$ using its stack!). Then $L(G) = \Sigma^* \iff M$ does NOT accept $w$.
-  - **Immediate Corollary:** $EQ_{\text{CFG}}$ is also **UNDECIDABLE** (compare against a fixed CFG for $\Sigma^*$).
+calls = []
+def M(w):
+    calls.append(w)
+    return w == "ok"
 
----
+M1 = wrap(M, "ok")
+assert calls == []                      # building M1 runs nothing
+assert M1("no") is False and calls == []
+assert M1("ok") is True
+```
 
-## 5.2 A Simple Undecidable Problem: Post Correspondence Problem (PCP)
+The separation between **constructing** and **running** is what most wrong answers miss. The function that builds $M_1$ must always halt; $M_1$ itself may loop.
 
-- **Problem:** Given a finite collection of dominoes $P = \left\{ \left[\frac{t_1}{b_1}\right], \dots, \left[\frac{t_k}{b_k}\right] \right\}$, does there exist a non-empty sequence of indices $i_1, \dots, i_m$ (repeats allowed) such that $t_{i_1} \dots t_{i_m} = b_{i_1} \dots b_{i_m}$?
-- **Theorem 5.15:** $PCP$ is **UNDECIDABLE** (proved by reducing $A_{\text{TM}}$ via computation-history dominoes where the bottom string stays one configuration ahead of the top string, until $q_{\text{accept}}$ lets the top catch up!).
-- *Code:* `bounded_pcp` in [ch05.rs](../src/ch05.rs) and [ch05.py](../python/ch05.py) solves the **bounded** version (length $\le k$) to let you experiment with domino matches; remember that unbounded PCP has no algorithm!
+**$REGULAR_{TM}$ (Theorem 5.3).** Write $M_2$ = on input $x$: if $x$ has the form $0^n1^n$, accept; else run $M$ on $w$ and accept if it does. Then $L(M_2)$ is $\Sigma^*$ (regular) if $M$ accepts $w$, else $\{0^n1^n\}$ (not regular).
 
----
+**$EQ_{TM}$ (Theorem 5.4).** Reduce from $E_{TM}$: compare $M$ with a fixed machine that rejects everything.
 
-## 5.3 Mapping Reducibility ($\le_m$)
+### Rice's theorem
 
-### Formal Definition (Sipser Def 5.20)
-Language $A$ is **mapping reducible** to language $B$ (written $A \le_m B$) if there exists a **computable function** $f : \Sigma^* \to \Sigma^*$ (computed by a TM that halts on every input) such that for every $w \in \Sigma^*$:
-$$w \in A \iff f(w) \in B$$
+In the body of the 1st edition as a problem, with a worked solution in the 2nd and 3rd (Problem 5.28 in the 3rd).
 
-### Four Golden Theorems of Mapping Reducibility (EXAM GOLD!)
-1. **Theorem 5.22:** If $A \le_m B$ and $B$ is **decidable**, then $A$ is **decidable**.  
-   *(Contrapositive — Cor 5.23):* If $A \le_m B$ and $A$ is **undecidable**, then $B$ is **undecidable**.
-2. **Theorem 5.28:** If $A \le_m B$ and $B$ is **Turing-recognizable**, then $A$ is **Turing-recognizable**.  
-   *(Contrapositive — Cor 5.29):* If $A \le_m B$ and $A$ is **NOT Turing-recognizable**, then $B$ is **NOT Turing-recognizable**!
-3. **Complement preservation:** $A \le_m B \iff \overline{A} \le_m \overline{B}$ (using the **exact same function $f$**!).
-4. **Why $\le_m$ is stronger than ordinary Turing reduction:** In $E_{\text{TM}}$ above, we **flipped** the output of $R$, so we actually showed $\overline{A_{\text{TM}}} \le_m E_{\text{TM}}$! Since $\overline{A_{\text{TM}}}$ is NOT recognizable, this immediately proves **$E_{\text{TM}}$ is NOT Turing-recognizable**!
-   - Even better: **Theorem 5.30:** Neither $EQ_{\text{TM}}$ nor $\overline{EQ_{\text{TM}}}$ is Turing-recognizable (we can show both $A_{\text{TM}} \le_m \overline{EQ_{\text{TM}}}$ and $A_{\text{TM}} \le_m EQ_{\text{TM}}$ — wait: $\overline{A_{\text{TM}}} \le_m EQ_{\text{TM}}$ and $\overline{A_{\text{TM}}} \le_m \overline{EQ_{\text{TM}}}$!).
+**Every nontrivial property of the language a TM recognizes is undecidable.** A property $P$ (a set of TM descriptions) must be:
 
-*Code:* `three_color_to_cnf` and `three_sat_to_clique` in [ch05.rs](../src/ch05.rs) and [ch05.py](../python/ch05.py) give concrete computable mapping reduction functions $f$.
+1. **semantic:** $L(M_1) = L(M_2)$ implies both or neither are in $P$;
+2. **nontrivial:** some TM has it and some does not.
 
----
+Proof: suppose the empty language does not have $P$ (otherwise use $\overline{P}$), and let $T$ have $P$. Given $\langle M, w\rangle$ write $M'$ = on $x$: run $M$ on $w$; if it accepts, run $T$ on $x$. Then $L(M')$ is $L(T)$ or $\emptyset$, so deciding $P$ for $M'$ decides $A_{TM}$.
 
-## Rice's Theorem (2nd Edition Solved Problems — DO NOT SKIP!)
+| Question | Rice applies? | Decidable? |
+|---|---|---|
+| is $L(M)$ finite / regular / empty / does it contain $\varepsilon$ | yes | no |
+| does $M$ have more than 5 states | no, about the machine | yes |
+| does $M$ halt on $\varepsilon$ within 100 steps | no | yes |
+| does $M$ ever enter state $q_5$ on $\varepsilon$ | no | still **no**, by a direct reduction |
+| is $L(M)$ recognizable | trivial (always true) | yes |
 
-### Statement (Sipser Problem 5.28)
-Let $P$ be any language consisting of TM descriptions $\langle M \rangle$ that satisfies two conditions:
-1. **Semantic (Language-Invariant):** Whenever $L(M_1) = L(M_2)$, we have $\langle M_1 \rangle \in P \iff \langle M_2 \rangle \in P$. (That is, $P$ depends *only* on the language $L(M)$, never on the syntax, state count, or runtime of $M$!)
-2. **Nontrivial:** There exists at least one TM $M_{\text{in}}$ with $\langle M_{\text{in}} \rangle \in P$ AND at least one TM $M_{\text{out}}$ with $\langle M_{\text{out}} \rangle \notin P$.
+"Rice does not apply" never means "decidable".
 
-**Conclusion:** $P$ is **UNDECIDABLE**!
+### Reductions via computation histories
 
-### Proof Blueprint (5 Lines!)
-Assume $R$ decides $P$. Without loss of generality assume $\langle M_\emptyset \rangle \notin P$ (otherwise work with $\overline{P}$, which is also decidable, semantic, and nontrivial). Pick any fixed TM $T$ with $\langle T \rangle \in P$. Given $\langle M, w \rangle$, build $M'$:
-- $M'(x)$: run $M$ on $w$; if $M$ accepts, run $T$ on $x$ and accept if $T$ accepts.
-- Then $L(M') = L(T)$ (so $\langle M' \rangle \in P$) if $M$ accepts $w$, and $L(M') = \emptyset = L(M_\emptyset)$ (so $\langle M' \rangle \notin P$) otherwise! Run $R(\langle M' \rangle)$ to decide $A_{\text{TM}}$. Contradiction! $\blacksquare$
+Some problems are not about TMs, so the wrapper has nothing to hide inside. Instead, encode an entire run as a string. An **accepting computation history** is $\#C_1\#C_2\#\dots\#C_l\#$ where $C_1$ is the start configuration, each $C_{i+1}$ follows from $C_i$, and $C_l$ accepts. $M$ accepts $w$ iff such a string exists, and **checking** a given string needs only local comparisons.
 
-### When Rice's Theorem APPLIES vs. FAILS (Classic Exam Trap!)
-- **Applies (Undecidable!):** "$L(M)$ is empty", "$L(M)$ is finite", "$L(M)$ is regular/CFL", "$\varepsilon \in L(M)$", "$|L(M)| = 42$".
-- **FAILS (Does NOT apply!):**
-  - "Does $M$ have at least 5 states?" — **NOT semantic** (syntactic property; actually **decidable**!).
-  - "Does $M$ halt on $w$ in $\le 100$ steps?" — **NOT semantic** (depends on step count; **decidable**!).
-  - "Does $M$ accept a Turing-recognizable language?" — **Trivial** (true of ALL TMs; **decidable**!).
-  - *Warning:* Rice's Theorem does NOT say a syntactic property is decidable (e.g., "Does $M$ ever enter state $q_5$ on input $\varepsilon$?" is non-semantic yet still undecidable via reduction!).
+A **linear bounded automaton (LBA)** is a TM confined to the cells of its input.
 
----
+- $A_{LBA}$ is **decidable** (Theorem 5.9): with $q$ states, $g$ tape symbols and length $n$ there are $qng^n$ configurations; running longer means a loop.
+- $E_{LBA}$ is **undecidable** (5.10): an LBA can check that its input is an accepting history of $M$ on $w$. Its language is empty iff $M$ does not accept $w$.
 
-## Practice Exam Questions (with Solution Outlines)
+The difference: $A_{LBA}$ fixes the input, so memory is bounded. $E_{LBA}$ asks about **all** inputs.
 
-1. **Q:** Prove $L = \{\langle M \rangle \mid M \text{ accepts at least two distinct strings}\}$ is undecidable and determine whether it is Turing-recognizable.  
-   *Outline:* Undecidable by Rice's theorem (semantic; trivial empty TM is out, $\Sigma^*$ TM is in). **IS** Turing-recognizable: dovetail $M$ on all $s \in \Sigma^*$ and accept once 2 distinct strings are accepted.
-2. **Q:** Prove $\overline{E_{\text{TM}}}$ IS Turing-recognizable, while $E_{\text{TM}}$ is NOT Turing-recognizable.  
-   *Outline:* $\overline{E_{\text{TM}}}$ is recognized by dovetailing $M$ on all $s \in \Sigma^*$ and accepting if any $s$ is accepted. If $E_{\text{TM}}$ were recognizable, Theorem 4.22 would make $E_{\text{TM}}$ decidable — contradiction!
-3. **Q:** Is $L = \{\langle M \rangle \mid M \text{ moves its head left at least once on input } \varepsilon\}$ decidable?  
-   *Outline:* **YES!** If $M$ never moves left on $\varepsilon$, after $|Q| + 1$ steps moving right over blanks, some state repeats on blank $\sqcup$, so $M$ loops moving right forever and will never move left. Just simulate $M(\varepsilon)$ for $|Q| + 1$ steps!
+- $ALL_{CFG}$ is **undecidable** (5.13): build a PDA that accepts every string that is **not** an accepting history, by guessing where the flaw is (bad start, bad end, or one bad step). To compare $C_i$ with $C_{i+1}$ on a stack, write every other configuration reversed. It accepts everything iff no accepting history exists. Hence $EQ_{CFG}$ is undecidable too.
+
+A PDA can find **one** error but cannot verify **all** steps, which is why the construction is about non-histories.
+
+## 5.2 A simple undecidable problem
+
+### Post Correspondence Problem
+
+Given tiles, each with a top and bottom string, is there a nonempty sequence (repeats allowed) whose tops and bottoms spell the same string? It mentions no machines at all, which makes it a convenient source for reductions about grammars and other combinatorial questions (ambiguity of a CFG is one).
+
+```python
+from collections import deque
+
+def pcp(tiles, max_length):
+    """Shortest matching index sequence up to max_length, else None."""
+    queue = deque([("", "", [])])
+    while queue:
+        top, bottom, used = queue.popleft()
+        for i, (a, b) in enumerate(tiles):
+            t, s = top + a, bottom + b
+            if t == s:
+                return used + [i]
+            if len(used) + 1 < max_length and (t.startswith(s) or s.startswith(t)):
+                queue.append((t, s, used + [i]))
+    return None
+
+tiles = [("b", "ca"), ("a", "ab"), ("ca", "a"), ("abc", "c")]
+assert pcp(tiles, 8) == [1, 0, 2, 1, 3]
+assert pcp([("abc", "ab"), ("ca", "a")], 12) is None     # tops are always longer
+```
+
+**Undecidable (Theorem 5.15).** Idea: the tiles force the bottom string to run exactly one configuration ahead of the top. The start tile puts $\#q_0w\#$ on the bottom. Transition tiles let the top copy a configuration while the bottom writes its successor. Once the bottom reaches the accept state, extra tiles absorb symbols until the top catches up. So a match exists iff $M$ accepts $w$. The technical wrinkle: a match must be forced to begin with the start tile, done by first solving a modified version (MPCP) and then interleaving a marker symbol.
+
+The bounded search above can only say "no match **up to** this length". PCP is recognizable, not decidable.
+
+## 5.3 Mapping reducibility
+
+### Why a more precise notion
+
+"Use a solver for $B$" allowed flipping its answer, which hides whether $B$ is recognizable. A **mapping reduction** $A \le_m B$ is a **computable function** $f$ (a TM that halts on every input) with
+$$w \in A \iff f(w) \in B.$$
+It translates the question and returns $B$'s answer unchanged, like compiling one problem into another.
+
+| If $A \le_m B$ and | then |
+|---|---|
+| $B$ decidable | $A$ decidable (Thm 5.22) |
+| $A$ undecidable | $B$ undecidable (5.23) |
+| $B$ recognizable | $A$ recognizable (5.28) |
+| $A$ not recognizable | $B$ not recognizable (5.29) |
+
+Also $A \le_m B$ iff $\overline{A} \le_m \overline{B}$, by the same $f$.
+
+So to show $B$ is **not recognizable**, show $\overline{A_{TM}} \le_m B$, equivalently $A_{TM} \le_m \overline{B}$.
+
+- $A_{TM} \le_m HALT_{TM}$: change $M$ so that wherever it would reject, it loops.
+- The $E_{TM}$ construction gives $A_{TM} \le_m \overline{E_{TM}}$. There is **no** mapping reduction from $A_{TM}$ to $E_{TM}$: it would make $\overline{A_{TM}}$ recognizable, since $\overline{E_{TM}}$ is.
+- **$EQ_{TM}$ is neither recognizable nor co-recognizable** (Theorem 5.30). Given $\langle M,w\rangle$, let $R$ reject everything, $T$ accept everything, and $S$ accept everything exactly when $M$ accepts $w$. Then $A_{TM} \le_m \overline{EQ_{TM}}$ via $\langle R, S\rangle$, and $A_{TM} \le_m EQ_{TM}$ via $\langle T, S\rangle$.
+
+In practice this says: no tool can confirm that two arbitrary programs are equivalent, and none can confirm that they differ in general. Testing finds differences only when some input gives two finished, different outputs.
+
+### Experiments to run with your AI
+
+Predict first.
+
+1. *"Prove that 'this program never accesses the network' is undecidable, using a wrapper function."* Predict the wrapper.
+2. *"Give a reduction from HALT to A_TM and one in the wrong direction, then explain which proves HALT undecidable."*
+3. *"Find the shortest match for tiles [(1,111),(10111,10),(10,0)]."* Predict its length.
+4. *"I want a linter that finds all dead code exactly. Design it."* Predict what the AI trades away.
+
+## Exam practice and answers
+
+**1. Prove $\{\langle M\rangle : M$ accepts at least two strings$\}$ is undecidable. Is it recognizable?**
+Semantic and nontrivial, so Rice. It is recognizable: dovetail $M$ over all strings and accept after two accepts.
+
+**2. Show $E_{TM}$ is not recognizable.**
+$\overline{E_{TM}}$ is recognizable (dovetail). If $E_{TM}$ were too, $E_{TM}$ would be decidable, contradicting Theorem 5.2.
+
+**3. Is $\{\langle M\rangle : M$ ever moves left on input $\varepsilon\}$ decidable?**
+Yes. Simulate. While it moves only right it reads only blanks, so after more steps than there are states, a state repeats and it will move right forever.
+
+**4. A proof says: "Given a decider for $A_{TM}$, we decide $B$. So $B$ is undecidable." Comment.**
+Backwards. It shows only that $B$ is no harder than $A_{TM}$.
+
+**5. Does $A \le_m B$ with $B$ regular imply $A$ regular?**
+No. $\{0^n1^n\} \le_m \{1\}$: the reduction decides membership itself and outputs `1` or `0`. A reduction may be far more powerful than the target.
+
+**6. Show that "does this CFG generate every string" being undecidable implies $EQ_{CFG}$ is.**
+Fix a grammar $G_0$ for $\Sigma^*$; map $G$ to $\langle G, G_0\rangle$.
+
+**7. Why is $A_{LBA}$ decidable but $A_{TM}$ not?**
+An LBA on $w$ has finitely many configurations, so loops are detectable. A TM can use ever more tape.
+
+**Questions to ask when reviewing an AI-written reduction:** Which known problem is the source? Is the translating function total? Are both directions of the "iff" argued? Is the target's answer flipped (not allowed for $\le_m$)?
